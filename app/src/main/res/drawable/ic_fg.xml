@@ -1,0 +1,9 @@
+<!-- Logo Hushly: fone de ouvido com um H. Desenhado na escala da arte original (1254 px) e reduzido. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.07" android:scaleY="0.07" android:translateX="10.11" android:translateY="12.91">
+        <path android:strokeColor="#F0441E" android:strokeWidth="47" android:pathData="M380.5,545 A246.5,188.5 0 0,1 873.5,545" />
+        <path android:fillColor="#F0441E" android:pathData="M389,567 L389,789 L352,789 A66,66 0 0,1 286,723 L286,633 A66,66 0 0,1 352,567 Z" />
+        <path android:fillColor="#F0441E" android:pathData="M864,567 L864,789 L901,789 A66,66 0 0,0 967,723 L967,633 A66,66 0 0,0 901,567 Z" />
+        <path android:fillColor="#F0441E" android:pathData="M488,494 A44,44 0 0,1 532,538 L532,626 L722,626 L722,538 A44,44 0 0,1 766,494 A44,44 0 0,1 810,538 L810,797 A44,44 0 0,1 766,841 A44,44 0 0,1 722,797 L722,705 L532,705 L532,797 A44,44 0 0,1 488,841 A44,44 0 0,1 444,797 L444,538 A44,44 0 0,1 488,494 Z" />
+    </group>
+</vector>

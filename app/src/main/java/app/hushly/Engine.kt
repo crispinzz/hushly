@@ -1,0 +1,263 @@
+package app.hushly
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.SharedPreferences
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.k2fsa.sherpa.onnx.OfflineRecognizer
+import org.vosk.Model
+import java.io.File
+import kotlin.concurrent.thread
+import kotlin.math.roundToInt
+
+data class Keyword(val text: String, val on: Boolean)
+
+/** Uma frase ouvida. Fica só na memória e some sozinha em segundos: nada é salvo. */
+class Heard(val id: Long, val text: String, val kind: Int) {
+    companion object { const val SPEECH = 0; const val CALLED = 1; const val DOUBT = 2 }
+}
+
+/** Estado do app e a reação a um chamado (abaixar/pausar e depois restaurar). */
+@SuppressLint("StaticFieldLeak")
+object Engine {
+    private lateinit var ctx: Context
+    private lateinit var prefs: SharedPreferences
+    private lateinit var audio: AudioManager
+    private val main = Handler(Looper.getMainLooper())
+    private var ready = false
+
+    @Volatile var asr: OfflineRecognizer? = null
+        private set
+    @Volatile var vosk: Model? = null
+        private set
+    var loaded by mutableStateOf(false)
+        private set
+    var modelError by mutableStateOf<String?>(null)
+        private set
+
+    var listening by mutableStateOf(false)
+    var level by mutableFloatStateOf(0f)
+    var calledBy by mutableStateOf<String?>(null)
+        private set
+    var message by mutableStateOf<String?>(null)
+        private set
+
+    /** A tela "Ao redor" está aberta: só então o app transcreve tudo o que ouve. */
+    @Volatile var watching = false
+    val heard = androidx.compose.runtime.mutableStateListOf<Heard>()
+    var partial by mutableStateOf("")
+    private var heardId = 0L
+
+    fun hear(text: String, kind: Int) {
+        if (text.isBlank()) return
+        main.post {
+            heard += Heard(heardId++, text, kind)
+            while (heard.size > 8) heard.removeAt(0)
+        }
+    }
+
+    fun hearPartial(text: String) {
+        if (text != partial) main.post { partial = text }
+    }
+
+    var words by mutableStateOf(listOf<Keyword>())
+        private set
+    @Volatile var wordsVersion = 0
+        private set
+    var duckPercent by mutableIntStateOf(15)
+        private set
+    var holdSeconds by mutableIntStateOf(10)
+        private set
+    var pauseMode by mutableStateOf(false)
+        private set
+    var vibrate by mutableStateOf(true)
+        private set
+    var relay by mutableStateOf(false)
+        private set
+
+    fun init(context: Context) {
+        if (ready) return
+        ready = true
+        ctx = context.applicationContext
+        prefs = ctx.getSharedPreferences("fone", Context.MODE_PRIVATE)
+        audio = ctx.getSystemService(AudioManager::class.java)
+        words = prefs.getString("words", "").orEmpty().lines()
+            .filter { it.length > 2 }.map { Keyword(it.substring(2), it[0] == '1') }
+        duckPercent = prefs.getInt("duck", 15)
+        holdSeconds = prefs.getInt("hold", 10)
+        pauseMode = prefs.getBoolean("pause", false)
+        vibrate = prefs.getBoolean("vibrate", true)
+        relay = prefs.getBoolean("relay", false)
+        restoreVolume() // caso o app tenha sido encerrado com o volume abaixado
+        thread(name = "model") { loadModel() }
+    }
+
+    private fun loadModel() {
+        try {
+            // o Vosk precisa dos arquivos no disco; o Whisper é lido direto do app
+            val dir = File(ctx.filesDir, "model-pt")
+            val done = File(ctx.filesDir, "model-pt.ok")
+            if (!done.exists()) {
+                dir.deleteRecursively()
+                fun copy(p: String) {
+                    val kids = ctx.assets.list(p).orEmpty()
+                    if (kids.isEmpty()) {
+                        val out = File(ctx.filesDir, p)
+                        out.parentFile?.mkdirs()
+                        ctx.assets.open(p).use { a -> out.outputStream().use { a.copyTo(it) } }
+                    } else kids.forEach { copy("$p/$it") }
+                }
+                copy("model-pt")
+                done.createNewFile()
+            }
+            vosk = Model(dir.path)
+            asr = Whisper.whisper(ctx.assets)
+        } catch (e: Throwable) {
+            modelError = "Falha ao carregar a voz"
+            android.util.Log.e("Fone", "model", e)
+        }
+        loaded = true
+    }
+
+    // ---- ajustes ----
+    private fun saveWords(list: List<Keyword>) {
+        words = list
+        wordsVersion++
+        prefs.edit().putString("words", list.joinToString("\n") { (if (it.on) "1|" else "0|") + it.text }).apply()
+    }
+
+    /** Salva a palavra e devolve nulo, ou devolve o motivo de não poder usá-la. */
+    fun putWord(old: String?, new: String): String? {
+        val t = new.lowercase().filter { it.isLetter() || it == ' ' }.trim().replace(Regex(" +"), " ")
+        if (t.isEmpty()) return "Digite uma palavra"
+        if (words.any { it.text == t && it.text != old }) return "Essa palavra já existe"
+        saveWords(if (old == null) words + Keyword(t, true) else words.map { if (it.text == old) it.copy(text = t) else it })
+        return null
+    }
+
+    fun removeWord(t: String) = saveWords(words.filter { it.text != t })
+    fun toggleWord(t: String) = saveWords(words.map { if (it.text == t) it.copy(on = !it.on) else it })
+
+    fun changeDuck(v: Int) {
+        duckPercent = v.coerceIn(0, 100)
+        prefs.edit().putInt("duck", duckPercent).apply()
+    }
+
+    fun changeHold(v: Int) {
+        holdSeconds = v.coerceIn(3, 60)
+        prefs.edit().putInt("hold", holdSeconds).apply()
+    }
+
+    fun togglePause() {
+        pauseMode = !pauseMode
+        prefs.edit().putBoolean("pause", pauseMode).apply()
+        say(if (pauseMode) "Pausar a música" else "Abaixar a música")
+    }
+
+    fun toggleVibrate() {
+        vibrate = !vibrate
+        prefs.edit().putBoolean("vibrate", vibrate).apply()
+        say(if (vibrate) "Vibração ligada" else "Vibração desligada")
+    }
+
+    fun toggleRelay() {
+        relay = !relay
+        prefs.edit().putBoolean("relay", relay).apply()
+        say(if (relay) "Ouvir pelo celular" else "Só abaixar o som")
+    }
+
+    private val clearMessage = Runnable { message = null }
+    fun say(t: String) {
+        main.post {
+            message = t
+            main.removeCallbacks(clearMessage)
+            main.postDelayed(clearMessage, 2200)
+        }
+    }
+
+    fun headphonesConnected() = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
+        it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+            it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+            it.type == AudioDeviceInfo.TYPE_BLE_HEADSET
+    }
+
+    fun volumePercent() = audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 /
+        audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+
+    // ---- chamado ----
+    private var focus: AudioFocusRequest? = null
+    private var endAt = 0L
+    private var hardEnd = 0L
+    private val tick = object : Runnable {
+        override fun run() {
+            if (SystemClock.elapsedRealtime() >= endAt) release() else main.postDelayed(this, 200)
+        }
+    }
+
+    fun trigger(word: String) {
+        main.post { startCall(word) }
+    }
+
+    /** Ainda há conversa: adia a volta da música, até 2 minutos no total. */
+    fun speechHeard() {
+        main.post {
+            if (calledBy != null) endAt = minOf(SystemClock.elapsedRealtime() + holdSeconds * 1000L, hardEnd)
+        }
+    }
+
+    private fun startCall(word: String) {
+        if (calledBy != null) return
+        val now = SystemClock.elapsedRealtime()
+        endAt = now + holdSeconds * 1000L
+        hardEnd = now + 120_000L
+        calledBy = word
+        if (pauseMode || (relay && headphonesConnected())) {
+            focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(
+                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+                )
+                .setOnAudioFocusChangeListener { }
+                .build().also { audio.requestAudioFocus(it) }
+        } else {
+            val cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val low = (cur * duckPercent / 100f).roundToInt()
+            prefs.edit().putInt("savedVol", cur).putInt("lowVol", low).commit()
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
+        }
+        if (vibrate) ctx.getSystemService(Vibrator::class.java)
+            ?.vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE))
+        main.removeCallbacks(tick)
+        main.post(tick)
+    }
+
+    fun release() {
+        main.removeCallbacks(tick)
+        calledBy = null
+        focus?.let { audio.abandonAudioFocusRequest(it) }
+        focus = null
+        restoreVolume()
+    }
+
+    private fun restoreVolume() {
+        val saved = prefs.getInt("savedVol", -1)
+        if (saved < 0) return
+        // se a pessoa mexeu no volume durante o chamado, respeita a escolha dela
+        if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == prefs.getInt("lowVol", -1))
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, saved, 0)
+        prefs.edit().remove("savedVol").remove("lowVol").apply()
+    }
+}

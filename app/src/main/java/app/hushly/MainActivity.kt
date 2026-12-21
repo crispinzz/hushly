@@ -1,0 +1,59 @@
+package app.hushly
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+
+class MainActivity : ComponentActivity() {
+    private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (granted()) ListenService.start(this) else Engine.say("Libere o microfone")
+    }
+
+    private fun granted() = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    private fun toggle() {
+        when {
+            Engine.listening -> ListenService.stop(this)
+            Engine.asr == null -> Engine.say(Engine.modelError ?: "Carregando a voz")
+            Engine.words.none { it.on } -> Engine.say("Ative uma palavra")
+            granted() -> ListenService.start(this)
+            else -> ask.launch(
+                if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+                else arrayOf(Manifest.permission.RECORD_AUDIO)
+            )
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val bar = SystemBarStyle.light(0, 0)
+        enableEdgeToEdge(bar, bar)
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        Engine.init(this)
+        setContent {
+            var screen by rememberSaveable { mutableStateOf("load") }
+            BackHandler(screen == "words" || screen == "ambient") { screen = "home" }
+            Crossfade(screen, animationSpec = tween(350), label = "screen") {
+                when (it) {
+                    "load" -> LoadingScreen { screen = "home" }
+                    "home" -> HomeScreen(onToggle = ::toggle, onWords = { screen = "words" }, onAmbient = { screen = "ambient" })
+                    "ambient" -> AmbientScreen(onToggle = ::toggle) { screen = "home" }
+                    else -> WordsScreen { screen = "home" }
+                }
+            }
+        }
+    }
+}

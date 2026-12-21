@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+.kotlin/
+*.apk
+app/libs/*.aar
+app/src/main/assets/whisper/
+app/src/main/assets/model-pt/
+app/src/androidTest/assets/bench/
+previa-telas.png
