@@ -24,7 +24,7 @@ import kotlin.math.sqrt
  * 2. O Whisper transcreve cada trecho em português.
  * 3. Se o texto tiver algo parecido com uma palavra-chave, é um chamado.
  *
- * Em falas longas ("ANAAAA, vem cá…") o trecho é transcrito a cada segundo, sem esperar a pessoa parar.
+ * Em falas longas o trecho é transcrito a cada segundo, sem esperar a pessoa parar.
  * O áudio nunca é gravado: cada trecho é descartado depois de transcrito.
  */
 class Whisper(
@@ -70,7 +70,7 @@ class Whisper(
             return best
         }
 
-        /** Minúsculas, sem acentos nem pontuação e sem letras repetidas: "ANAAA!" vira "ana". */
+        /** Minúsculas, sem acentos nem pontuação e sem letras repetidas. */
         private fun squash(s: String): String {
             val plain = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)
                 .filter { it.isLetter() && it.code < 128 || it == ' ' }

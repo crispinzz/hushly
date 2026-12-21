@@ -1,80 +1,111 @@
-<p align="center"><img src="docs/logo.png" width="140" alt="Hushly"></p>
+<p align="center"><img src="docs/logo.png" width="128" alt="Hushly logo"></p>
 
 <h1 align="center">Hushly</h1>
-<p align="center"><b>Te chamaram? A música abaixa sozinha.</b><br>App Android que ouve o seu nome e abre espaço para a conversa, sem você tirar o fone.</p>
 
-<p align="center"><img src="docs/telas.png" alt="Telas reais do Hushly"></p>
+<p align="center">
+  <b>Never miss someone calling your name while wearing headphones.</b><br>
+  An on-device Android app that listens for your name and lowers your music automatically.
+</p>
 
-## O problema
+<p align="center">
+  <a href="https://github.com/crispinzz/hushly/releases/latest"><img src="https://img.shields.io/github/v/release/crispinzz/hushly?label=download&color=F0441E" alt="Download"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-F0441E" alt="Android 8.0+">
+  <img src="https://img.shields.io/badge/processing-100%25%20offline-222222" alt="Offline">
+  <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-222222" alt="Kotlin">
+</p>
 
-Com o fone no ouvido e a música alta, você não escuta quando alguém te chama. A pessoa repete, grita "ANAAAA!", e no fim precisa cutucar seu ombro. Tirar o fone toda vez que acha que ouviu algo também cansa.
+<p align="center"><img src="docs/telas.png" alt="Hushly screens"></p>
 
-## A solução
+---
 
-O Hushly fica ouvindo pelo microfone do celular. Quando alguém diz o seu nome ou outra palavra que você escolheu, ele:
+## The problem
 
-1. **abaixa a música** até o nível que você definiu (ou pausa);
-2. **vibra** para avisar;
-3. opcionalmente **repassa a voz** do microfone para o fone, como um modo ambiente;
-4. **devolve o volume** alguns segundos depois que a conversa acaba.
+Noise-isolating headphones are great until someone needs your attention. With music playing, you don't hear a coworker, a family member or a friend call your name. They have to repeat themselves, raise their voice or tap your shoulder. Taking your headphones off "just in case" every time you think you heard something gets tiring fast.
 
-Tudo roda **offline, no próprio celular**. Nenhum áudio é gravado, salvo ou enviado. A tela *Ao redor* mostra o que o app está entendendo: o texto aparece e evapora segundos depois, e nada fica guardado.
+## The solution
 
-## Como funciona o reconhecimento
+Hushly listens through the phone's microphone for the words you choose, such as your name or a nickname. When it hears one, it:
 
-Dois reconhecedores ouvem o mesmo áudio, cada um no que faz melhor:
+1. **Lowers the music** to a level you choose, or pauses it.
+2. **Vibrates** to get your attention.
+3. **Optionally passes voices through** to your headphones, like an ambient mode for any headset.
+4. **Restores the volume** automatically once the conversation ends.
 
-| | Vosk (`Spotter.kt`) | Whisper base (`Whisper.kt`) |
+## Privacy by design
+
+- **Fully offline.** Speech recognition runs on the device. No network permission is needed for it, and no audio ever leaves the phone.
+- **Nothing is recorded.** Audio is processed in memory and discarded right away.
+- **Transparent.** The *Around you* screen shows what the app understands in real time. Text fades out after a few seconds and is never stored.
+
+## How it works
+
+Hushly runs two speech engines on the same audio stream, each doing what it does best.
+
+| | Keyword spotter — Vosk | Transcriber — Whisper base |
 |---|---|---|
-| Ponto forte | ouve **de longe** (ganho automático + confirmação em 2 etapas) | entende **fala normal** com precisão, em frases inteiras |
-| Como decide | um reconhecedor que só conhece as palavras-chave levanta a suspeita; o vocabulário completo confirma | o Silero VAD separa os trechos de fala, o Whisper transcreve e a palavra é procurada no texto |
-| Gritos esticados | — | "FEEELIPEEEE" vira "felipe" antes da comparação (letras repetidas e acentos são ignorados) |
+| **Strength** | Distant and quiet voices | Accuracy on normal speech |
+| **Pipeline** | Automatic gain → constrained-grammar spotter → full-vocabulary confirmation over the last 2.4 s | Silero VAD segments speech → Whisper transcribes each segment → fuzzy match against keywords |
+| **Source** | [`Spotter.kt`](app/src/main/java/app/hushly/Spotter.kt) | [`Whisper.kt`](app/src/main/java/app/hushly/Whisper.kt) |
 
-Qualquer um dos dois que reconheça o chamado já dispara. A comparação aceita pequenas diferenças (distância de Levenshtein), então "Gabriel" ainda vale quando o reconhecedor entende "Grabriel".
+Either engine can trigger a call. Keyword matching ignores accents, punctuation and drawn-out letters, and tolerates small recognition errors through normalized Levenshtein similarity.
 
-### Medição (`androidTest/Bench.kt`)
+### Benchmark
 
-360 áudios gerados com vozes pt-BR e degradados para simular distância e grito.
+Measured with an instrumented test ([`Bench.kt`](app/src/androidTest/java/app/hushly/Bench.kt)) on 360 Brazilian Portuguese clips, synthesized and degraded to simulate distance and raised voices.
 
-| Situação | Vosk | Whisper |
-|---|---|---|
-| Perto, fala normal | ~32/32 | 30/32 |
-| 3 m | 31/32 | 17/32 |
-| 6 m | 23/32 | 7/32 |
-| 10 m | 9/32 | 1/32 |
-| Disparos falsos (80 frases sem a palavra) | 8/80 | **2/80** |
+| Condition | Vosk spotter | Whisper base |
+|---|:---:|:---:|
+| Close range | 32/32 | 30/32 |
+| ~3 m | 31/32 | 17/32 |
+| ~6 m | 23/32 | 7/32 |
+| ~10 m | 9/32 | 1/32 |
+| False triggers (80 phrases without the keyword) | 8/80 | **2/80** |
 
-O Whisper erra muito menos à toa; o Vosk alcança mais longe. Por isso o app usa os dois.
+Whisper rarely triggers falsely, while the spotter reaches much farther. Combining them gives the best of both.
 
-## Telas
+## Features
 
-| Carregando | Início | Te chamaram | Palavras e ajustes | Ao redor |
-|---|---|---|---|---|
+| Loading | Home | Called | Words & settings | Around you |
+|:---:|:---:|:---:|:---:|:---:|
 | <img src="docs/1-carregando.png" width="150"> | <img src="docs/2-inicio.png" width="150"> | <img src="docs/3-chamado.png" width="150"> | <img src="docs/4-palavras.png" width="150"> | <img src="docs/5-ao-redor.png" width="150"> |
 
-- **Várias palavras-chave**: seu nome, apelidos, ligue e desligue cada uma.
-- **Discador de volume**: quanto a música abaixa (ou pausa).
-- **Régua de tempo**: em quantos segundos o volume volta.
+- **Multiple keywords**: add names and nicknames, and switch each one on or off.
+- **Volume dial**: choose how much the music drops, or pause it entirely.
+- **Restore timer**: choose how long to wait after speech stops before the volume comes back.
+- **Background service**: keeps listening with the screen off and can be stopped from the notification.
 
-## Compilar
+> The app interface is currently in Brazilian Portuguese.
 
-Os modelos não ficam no Git (o decoder do Whisper tem 130 MB). Baixe-os antes:
+## Install
 
-```powershell
-# biblioteca sherpa-onnx 2.0.4 -> app/libs/sherpa-onnx-2.0.4.aar
-# https://github.com/k2-fsa/sherpa-onnx/releases
-# Whisper base int8 (base-encoder.int8.onnx, base-decoder.int8.onnx, base-tokens.txt) e silero_vad.onnx -> app/src/main/assets/whisper/
-# vosk-model-small-pt-0.3 (https://alphacephei.com/vosk/models) -> app/src/main/assets/model-pt/
+1. Download `Hushly.apk` from the [latest release](https://github.com/crispinzz/hushly/releases/latest).
+2. Open it on your Android phone and allow installation from this source.
+3. Grant the microphone and notification permissions, then add your name.
+
+The APK is about 330 MB because it bundles both speech models.
+
+## Build from source
+
+The speech models are not stored in Git, because some files exceed GitHub's 100 MB limit. Download them first:
+
+| File | Destination | Source |
+|---|---|---|
+| `sherpa-onnx-2.0.4.aar` | `app/libs/` | [k2-fsa/sherpa-onnx releases](https://github.com/k2-fsa/sherpa-onnx/releases) |
+| `base-encoder.int8.onnx`, `base-decoder.int8.onnx`, `base-tokens.txt` | `app/src/main/assets/whisper/` | `sherpa-onnx-whisper-base` in the sherpa-onnx releases |
+| `silero_vad.onnx` | `app/src/main/assets/whisper/` | sherpa-onnx releases (`asr-models`) |
+| `vosk-model-small-pt-0.3` (contents) | `app/src/main/assets/model-pt/` | [Vosk models](https://alphacephei.com/vosk/models) |
+
+```bash
 ./gradlew assembleDebug
 ```
 
-Android 8+ (minSdk 26). Kotlin + Jetpack Compose.
+Requires JDK 17+ and Android SDK 36. Minimum supported Android version: 8.0 (API 26).
 
-## Limites
+## Limitations
 
-- O controle nativo do modo ambiente de cada fone (ex.: QCY) é proprietário. Por isso o app repassa a voz pelo microfone do celular.
-- Muito ruído de fundo ou distâncias acima de ~6 m ainda reduzem os acertos.
+- Brand-specific ambient/transparency modes are proprietary. Instead, Hushly passes your surroundings through the phone's microphone.
+- Accuracy decreases in very noisy environments and beyond roughly 6 meters.
 
-## Créditos
+## Acknowledgements
 
-[Vosk](https://alphacephei.com/vosk) · [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) · [Whisper](https://github.com/openai/whisper) · [Silero VAD](https://github.com/snakers4/silero-vad)
+[Vosk](https://alphacephei.com/vosk) · [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) · [OpenAI Whisper](https://github.com/openai/whisper) · [Silero VAD](https://github.com/snakers4/silero-vad)
