@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hushly · gravar falas</title>
+<style>
+  :root { --bg:#faf8f5; --ink:#1d1b19; --mute:#77706a; --line:#e6e0d9; --card:#fff; --acc:#f0441e; --ok:#1f8a4c; --warn:#b26a00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:rgba(250,248,245,.94); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); }
+  .wrap { max-width:820px; margin:0 auto; padding:0 20px; }
+  .top { display:flex; align-items:center; gap:16px; padding:14px 0; }
+  h1 { font-size:18px; margin:0; letter-spacing:-.01em; }
+  .bar { flex:1; height:8px; background:var(--line); border-radius:99px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:var(--acc); transition:width .3s; }
+  .count { font-variant-numeric:tabular-nums; color:var(--mute); font-size:14px; min-width:70px; text-align:right; }
+  .meter { height:4px; background:transparent; }
+  .meter i { display:block; height:100%; width:0; background:var(--ok); transition:width .05s; }
+  main { padding:24px 0 120px; }
+  .intro { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-bottom:28px; }
+  .intro p { margin:.3em 0; color:var(--mute); }
+  .intro b { color:var(--ink); }
+  label.n { display:block; font-weight:600; margin:14px 0 6px; }
+  .names { display:flex; gap:8px; flex-wrap:wrap; }
+  .names input { flex:1; min-width:140px; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  .names input:focus { outline:2px solid var(--acc); outline-offset:-1px; }
+  h2 { font-size:20px; margin:36px 0 4px; letter-spacing:-.01em; }
+  .why { color:var(--mute); margin:0 0 14px; }
+  .item { display:grid; grid-template-columns:1fr auto; gap:6px 16px; align-items:center; background:var(--card); border:1px solid var(--line);
+          border-radius:14px; padding:14px 16px; margin-bottom:10px; transition:border-color .2s, box-shadow .2s; }
+  .item.cur { border-color:var(--acc); box-shadow:0 0 0 3px rgba(240,68,30,.12); }
+  .item.done { background:#f6fbf8; border-color:#cfe8d9; }
+  .txt { font-size:20px; font-weight:600; }
+  .item.long .txt { font-size:16px; font-weight:500; }
+  .tags { display:flex; gap:6px; flex-wrap:wrap; grid-column:1; }
+  .tag { font-size:13px; padding:2px 9px; border-radius:99px; background:#f1ece6; color:#5a534d; }
+  .tag.far { background:#fff1e5; color:var(--warn); }
+  .btns { grid-row:1 / span 2; grid-column:2; display:flex; gap:6px; align-items:center; }
+  button { font:inherit; font-size:14px; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:10px; padding:8px 12px; cursor:pointer; }
+  button:hover { border-color:#cfc6bd; }
+  button.rec { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; min-width:96px; }
+  button.rec.on { background:#111; border-color:#111; }
+  button[hidden] { display:none; }
+  .st { grid-column:1; font-size:13px; color:var(--mute); min-height:1em; }
+  .st.ok { color:var(--ok); } .st.bad { color:#c0392b; }
+  .countdown { position:fixed; inset:0; display:none; place-items:center; background:rgba(29,27,25,.82); color:#fff; z-index:20; text-align:center; }
+  .countdown.on { display:grid; }
+  .countdown .big { font-size:120px; font-weight:700; line-height:1; }
+  .countdown .say { font-size:28px; margin-top:16px; max-width:80vw; }
+  .countdown .hint { opacity:.7; margin-top:10px; }
+  .keys { color:var(--mute); font-size:13px; }
+  kbd { font:12px ui-monospace, monospace; background:#fff; border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:1px 5px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <h1>Gravar falas</h1>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="count" id="count">0/0</div>
+  </div>
+  <div class="meter"><i id="lvl"></i></div>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <p><b>Grave uma vez só, com calma.</b> Cada fala é salva na hora no seu computador (nada vai para a internet).</p>
+    <p>Fale do jeito indicado em <b>como</b>. Quando a fala é <b>de longe</b>, o gravador conta 5 segundos para você se afastar, grava o tempo da frase e para sozinho.</p>
+    <p class="keys"><kbd>Espaço</kbd> grava/para a fala destacada · <kbd>Enter</kbd> ouve · <kbd>↓</kbd><kbd>↑</kbd> muda de fala · depois de gravar, pula para a próxima.</p>
+    <label class="n" for="n1">Seu nome e apelidos (as palavras que fazem o app abaixar a música)</label>
+    <div class="names">
+      <input id="n1" placeholder="ex.: Felipe" autocomplete="off">
+      <input id="n2" placeholder="apelido (opcional)" autocomplete="off">
+      <input id="n3" placeholder="outro (opcional)" autocomplete="off">
+    </div>
+  </section>
+  <div id="list"></div>
+</main>
+<div class="countdown" id="cd"><div><div class="big" id="cdn">5</div><div class="say" id="cds"></div><div class="hint" id="cdh"></div></div></div>
+<audio id="player"></audio>
+<script>
+const $ = s => document.querySelector(s);
+let frases, estado = { nomes: [], falas: {} }, items = [], cur = 0;
+let stream, ctx, src, proc, chunks = [], recording = null, ver = Date.now();
+
+const slug = s => s.normalize("NFD").replace(/[^\w ]/g, "").toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") || "x";
+const hex = s => Array.from(new TextEncoder().encode(s), b => b.toString(16).padStart(2, "0")).join("");
+const isFar = onde => !/^perto$/.test(onde);
+
+async function init() {
+  frases = await (await fetch("/frases.json")).json();
+  estado = await (await fetch("/estado")).json();
+  ["n1", "n2", "n3"].forEach((id, i) => {
+    const el = $("#" + id);
+    el.value = estado.nomes[i] || "";
+    el.addEventListener("change", saveNames);
+  });
+  build();
+}
+
+async function saveNames() {
+  const nomes = ["n1", "n2", "n3"].map(id => $("#" + id).value.trim()).filter(Boolean);
+  estado.nomes = nomes;
+  await fetch("/nomes", { method: "PUT", body: JSON.stringify(nomes) });
+  build();
+}
+
+function build() {
+  const list = $("#list");
+  list.innerHTML = "";
+  items = [];
+  const nomes = estado.nomes.length ? estado.nomes : [];
+  for (const g of frases.grupos) {
+    const h = document.createElement("h2"); h.textContent = g.titulo; list.append(h);
+    const p = document.createElement("p"); p.className = "why"; p.textContent = g.porque; list.append(p);
+    if (g.porNome && !nomes.length) {
+      const w = document.createElement("p"); w.className = "why"; w.innerHTML = "<b>Digite seu nome lá em cima para ver estas falas.</b>"; list.append(w);
+      continue;
+    }
+    for (const nome of (g.porNome ? nomes : [""])) {
+      g.itens.forEach((it, i) => {
+        const texto = it.texto.replaceAll("{nome}", nome);
+        const id = `${g.id}_${i}${nome ? "_" + slug(nome) : ""}`;
+        const el = document.createElement("div");
+        el.className = "item" + (texto.length > 60 ? " long" : "");
+        el.innerHTML = `<div class="txt"></div>
+          <div class="btns"><button class="rec">Gravar</button><button class="play" hidden>Ouvir</button><button class="del" hidden>Excluir</button></div>
+          <div class="tags"><span class="tag"></span><span class="tag"></span></div><div class="st"></div>`;
+        el.querySelector(".txt").textContent = texto;
+        const [t1, t2] = el.querySelectorAll(".tag");
+        t1.textContent = "como: " + it.como;
+        t2.textContent = "onde: " + it.onde;
+        if (isFar(it.onde)) t2.classList.add("far");
+        const item = { id, texto, grupo: g.id, como: it.como, onde: it.onde, nome, el };
+        el.querySelector(".rec").onclick = () => { select(items.indexOf(item)); toggle(item); };
+        el.querySelector(".play").onclick = () => play(item);
+        el.querySelector(".del").onclick = () => del(item);
+        el.onclick = e => { if (e.target === el || e.target.classList.contains("txt")) select(items.indexOf(item)); };
+        items.push(item);
+        list.append(el);
+        paint(item);
+      });
+    }
+  }
+  const first = items.findIndex(i => !estado.falas[i.id]);
+  select(first < 0 ? 0 : first, false);
+  progress();
+}
+
+function paint(item, msg, cls) {
+  const done = !!estado.falas[item.id];
+  item.el.classList.toggle("done", done);
+  const rec = item.el.querySelector(".rec");
+  rec.textContent = recording === item ? "Parar" : done ? "Regravar" : "Gravar";
+  rec.classList.toggle("on", recording === item);
+  item.el.querySelector(".play").hidden = !done;
+  item.el.querySelector(".del").hidden = !done;
+  const st = item.el.querySelector(".st");
+  st.className = "st " + (cls || (done ? "ok" : ""));
+  st.textContent = msg || (done ? `gravada · ${estado.falas[item.id].segundos.toFixed(1)} s` : "");
+}
+
+function progress() {
+  const n = items.length, d = items.filter(i => estado.falas[i.id]).length;
+  $("#count").textContent = `${d}/${n}`;
+  $("#prog").style.width = n ? (100 * d / n) + "%" : "0";
+}
+
+function select(i, scroll = true) {
+  if (i < 0 || i >= items.length) return;
+  items[cur]?.el.classList.remove("cur");
+  cur = i;
+  items[cur].el.classList.add("cur");
+  if (scroll) items[cur].el.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+async function mic() {
+  if (stream) return;
+  // sem cancelamento de eco, supressão de ruído nem ganho automático: queremos o som cru, como o app recebe
+  stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+  ctx = new AudioContext();
+  src = ctx.createMediaStreamSource(stream);
+  proc = ctx.createScriptProcessor(4096, 1, 1);
+  proc.onaudioprocess = e => {
+    const x = e.inputBuffer.getChannelData(0);
+    let peak = 0; for (let i = 0; i < x.length; i++) peak = Math.max(peak, Math.abs(x[i]));
+    $("#lvl").style.width = Math.min(100, Math.sqrt(peak) * 100) + "%";
+    $("#lvl").style.background = peak > 0.98 ? "#c0392b" : "var(--ok)";
+    if (recording) chunks.push(new Float32Array(x));
+  };
+  src.connect(proc);
+  proc.connect(ctx.destination);
+}
+
+function beep(f = 880, ms = 140) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = f; g.gain.value = 0.15;
+  o.connect(g); g.connect(ctx.destination);
+  o.start(); o.stop(ctx.currentTime + ms / 1000);
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function toggle(item) {
+  try { await mic(); } catch (e) { paint(item, "Sem acesso ao microfone: permita no navegador.", "bad"); return; }
+  if (ctx.state === "suspended") await ctx.resume();
+  if (recording === item) return stop();
+  if (recording) return;
+  if (isFar(item.onde)) return timed(item);
+  start(item);
+}
+
+function start(item) {
+  chunks = [];
+  recording = item;
+  paint(item, "gravando… fale agora", "bad");
+}
+
+async function timed(item) {
+  const cd = $("#cd");
+  $("#cds").textContent = `“${item.texto}”`;
+  $("#cdh").textContent = `${item.onde} · ${item.como}`;
+  cd.classList.add("on");
+  for (let s = 5; s > 0; s--) { $("#cdn").textContent = s; beep(660, 80); await sleep(1000); }
+  $("#cdn").textContent = "Fale!";
+  beep(1100, 250);
+  start(item);
+  // tempo para ler a frase inteira com folga: frases longas levam bem mais que 5 s
+  await sleep(Math.max(5000, 2000 + item.texto.length * 95));
+  beep(440, 300);
+  cd.classList.remove("on");
+  await stop();
+}
+
+async function stop() {
+  const item = recording;
+  if (!item) return;
+  await sleep(250); // pega o finalzinho da fala
+  recording = null;
+  const n = chunks.reduce((a, c) => a + c.length, 0);
+  const all = new Float32Array(n);
+  let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+  if (n < ctx.sampleRate * 0.3) { paint(item, "Muito curta, tente de novo.", "bad"); return; }
+  let peak = 0; for (const v of all) peak = Math.max(peak, Math.abs(v));
+  const wav = await toWav16k(all, ctx.sampleRate);
+  paint(item, "salvando…");
+  const r = await fetch("/fala/" + item.id, { method: "PUT", body: wav, headers: {
+    "X-Texto": hex(item.texto), "X-Grupo": item.grupo, "X-Como": hex(item.como), "X-Onde": hex(item.onde), "X-Nome": hex(item.nome) } });
+  if (!r.ok) { paint(item, "Erro ao salvar. O servidor está rodando?", "bad"); return; }
+  estado = await (await fetch("/estado")).json();
+  ver = Date.now();
+  const warn = peak > 0.98 ? "estourou (saturou): afaste um pouco ou fale mais baixo e regrave" :
+               peak < 0.02 && !isFar(item.onde) ? "ficou muito baixa: confira o microfone" : "";
+  paint(item, warn ? `gravada, mas ${warn}` : undefined, warn ? "bad" : undefined);
+  progress();
+  if (!warn) { const next = items.findIndex((it, i) => i > cur && !estado.falas[it.id]); if (next >= 0) select(next); }
+}
+
+async function toWav16k(x, rate) {
+  const off = new OfflineAudioContext(1, Math.ceil(x.length * 16000 / rate), 16000);
+  const buf = off.createBuffer(1, x.length, rate);
+  buf.copyToChannel(x, 0);
+  const s = off.createBufferSource(); s.buffer = buf; s.connect(off.destination); s.start();
+  const y = (await off.startRendering()).getChannelData(0);
+  const out = new DataView(new ArrayBuffer(44 + y.length * 2));
+  const w = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); out.setUint32(4, 36 + y.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, 16000, true); out.setUint32(28, 32000, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+  w(36, "data"); out.setUint32(40, y.length * 2, true);
+  for (let i = 0; i < y.length; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, y[i])) * 32767, true);
+  return out.buffer;
+}
+
+function play(item) {
+  const p = $("#player");
+  p.src = `/audio/${item.id}.wav?v=${ver}`;
+  p.play();
+}
+
+async function del(item) {
+  if (!confirm(`Excluir a gravação de “${item.texto}”?`)) return;
+  await fetch("/fala/" + item.id, { method: "DELETE" });
+  estado = await (await fetch("/estado")).json();
+  paint(item); progress();
+}
+
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  const it = items[cur]; if (!it) return;
+  if (e.code === "Space") { e.preventDefault(); toggle(it); }
+  else if (e.code === "Enter" && estado.falas[it.id]) { e.preventDefault(); play(it); }
+  else if (e.code === "ArrowDown") { e.preventDefault(); select(cur + 1); }
+  else if (e.code === "ArrowUp") { e.preventDefault(); select(cur - 1); }
+});
+
+init();
+</script>
+</body>
+</html>

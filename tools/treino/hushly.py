@@ -1,0 +1,326 @@
+"""Réplica em Python do que o app faz com o áudio (Whisper.kt, Spotter.kt, Phonetic.kt).
+
+Serve para medir e calibrar no PC, sem celular. Mantenha em sincronia com o Kotlin:
+o paridade.py gera, a partir daqui, os casos que o LikenessTest.kt confere no Kotlin.
+"""
+import json
+import os
+import unicodedata
+
+import numpy as np
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ASSETS = os.path.join(ROOT, "app", "src", "main", "assets")
+RATE = 16000
+BLOCK = 640  # 40 ms, como o ListenService
+
+# ---------------- texto ----------------
+
+VOWEL = "aeiou"
+
+
+def _nfd_ascii(s):
+    return "".join(c for c in unicodedata.normalize("NFD", s) if (c.isalpha() and ord(c) < 128) or c == " ")
+
+
+def squash(s):
+    plain = _nfd_ascii(s.lower())
+    out = []
+    for c in plain:
+        if not out or out[-1] != c or c == " ":
+            out.append(c)
+    return "".join(out)
+
+
+def _word_key(w):
+    for a, b in [("ph", "f"), ("th", "t"), ("sch", "x"), ("ch", "x"), ("sh", "x"), ("lh", "li"), ("nh", "ni"),
+                 ("y", "i"), ("w", "u"), ("k", "c"), ("qu", "c"), ("gue", "ge"), ("gui", "gi")]:
+        w = w.replace(a, b)
+    o = []
+    for i, c in enumerate(w):
+        nxt = w[i + 1] if i + 1 < len(w) else None
+        soft = nxt in ("e", "i")
+        if c == "h":
+            continue
+        elif c == "c" and soft:
+            o.append("s")
+        elif c == "c":
+            o.append("k")
+        elif c == "g" and soft:
+            o.append("j")
+        elif c == "z":
+            o.append("s")
+        elif c == "x" and i > 0 and w[i - 1] == "e" and nxt is not None and nxt in VOWEL:
+            o.append("z")
+        elif c == "l" and (nxt is None or nxt not in VOWEL):
+            o.append("u")
+        elif c == "m" and (nxt is None or nxt not in VOWEL):
+            o.append("n")
+        elif c == "e" and nxt is None:
+            o.append("i")
+        elif c == "o" and nxt is None:
+            o.append("u")
+        else:
+            o.append(c)
+    w = "".join(o)
+    out = []
+    for c in w:
+        if not out or out[-1] != c:
+            out.append(c)
+    return "".join(out)
+
+
+def phonetic_key(s):
+    low = s.lower().replace("ç", "s")
+    return " ".join(_word_key(w) for w in _nfd_ascii(low).split(" ") if w)
+
+
+def distance(a, b):
+    prev = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        cur = [i] + [0] * len(b)
+        for j in range(1, len(b) + 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (0 if a[i - 1] == b[j - 1] else 1))
+        prev = cur
+    return prev[len(b)]
+
+
+def _similarity(word_form, text_form, word, short_exact):
+    w = word_form.replace(" ", "")
+    if not w:
+        return 0.0
+    t = [x for x in text_form.split(" ") if x]
+    most = word.count(" ") + 2
+    best = 0.0
+    for i in range(len(t)):
+        for k in range(1, most + 1):
+            if i + k <= len(t):
+                x = "".join(t[i:i + k])
+                if short_exact and len(w) <= SHORT:
+                    best = max(best, 1.0 if x == w else 0.0)
+                else:
+                    best = max(best, 1 - distance(w, x) / max(len(w), len(x)))
+    return best
+
+
+SHORT = 3  # palavras-chave curtas: só igualdade exata, como no Kotlin
+
+
+def likeness(word, text, short_exact=True):
+    return max(_similarity(squash(word), squash(text), word, short_exact),
+               _similarity(phonetic_key(word), phonetic_key(text), word, short_exact))
+
+
+GHOSTS = ["legenda", "inscrev", "obrigado por assistir", "amara.org", "transcri"]
+
+
+# ---------------- Whisper ----------------
+
+def whisper_model(encoder=None, decoder=None, threads=2):
+    import sherpa_onnx
+    w = os.path.join(ASSETS, "whisper")
+    return sherpa_onnx.OfflineRecognizer.from_whisper(
+        encoder=encoder or os.path.join(w, "base-encoder.int8.onnx"),
+        decoder=decoder or os.path.join(w, "base-decoder.int8.onnx"),
+        tokens=os.path.join(w, "base-tokens.txt"), language="pt", num_threads=threads)
+
+
+def _hp(g, x):
+    """y[n] = 0.96 (y[n-1] + x[n] - x[n-1]): corta abaixo de ~100 Hz, igual ao Kotlin. Guarda o estado em g."""
+    from scipy.signal import lfilter
+    y, _ = lfilter([0.96, -0.96], [1, -0.96], x, zi=[0.96 * g.y1 - 0.96 * g.x1])
+    g.x1, g.y1 = float(x[-1]), float(y[-1])
+    return y
+
+
+class WGain:
+    def __init__(self):
+        self.level, self.last, self.x1, self.y1 = 0.012, 1.0, 0.0, 0.0
+
+    def apply(self, src):
+        dst = _hp(self, src.astype(np.float64) / 32768.0).astype(np.float32)
+        n = len(src)
+        self.level = max(float(np.sqrt(np.mean(dst.astype(np.float64) ** 2))), self.level * 0.985)
+        target = min(max(0.08 / max(self.level, 1e-5), 0.5), 20.0)
+        g = self.last + (target - self.last) * np.arange(n) / n
+        self.last = target
+        return np.clip(dst * g, -1, 1).astype(np.float32)
+
+
+def run_whisper(asr, pcm, cfg):
+    """Devolve as transcrições na ordem do app: [(texto, early, segmento)]."""
+    import sherpa_onnx
+    vc = sherpa_onnx.VadModelConfig()
+    vc.silero_vad.model = os.path.join(ASSETS, "whisper", "silero_vad.onnx")
+    vc.silero_vad.threshold = cfg.get("vad_threshold", 0.45)
+    vc.silero_vad.min_silence_duration = 0.3
+    vc.silero_vad.min_speech_duration = cfg.get("min_speech", 0.15)
+    vc.silero_vad.max_speech_duration = 8
+    vc.sample_rate = RATE
+    vc.num_threads = 1
+    vad = sherpa_onnx.VoiceActivityDetector(vc, buffer_size_in_seconds=30)
+    gain = WGain()
+    pad = cfg.get("pad", 0.0)
+    out = []
+
+    def decode(samples, early, seg):
+        if len(samples) == 0:
+            return
+        if pad and len(samples) < pad * RATE:
+            extra = int(pad * RATE) - len(samples)
+            samples = np.concatenate([np.zeros(extra // 2, np.float32), samples, np.zeros(extra - extra // 2, np.float32)])
+        s = asr.create_stream()
+        s.accept_waveform(RATE, samples)
+        asr.decode_stream(s)
+        out.append((s.result.text.strip(), early, seg))
+
+    cur = np.zeros(0, np.float32)
+    since, seg, longest = 0, 0, RATE * 6
+    for i in range(0, len(pcm) - BLOCK + 1, BLOCK):
+        f = gain.apply(pcm[i:i + BLOCK])
+        vad.accept_waveform(f)
+        if vad.is_speech_detected():
+            cur = np.concatenate([cur, f])[-longest:]
+            since += BLOCK
+            if since >= RATE and len(cur) >= RATE:
+                since = 0
+                decode(cur.copy(), True, seg)
+        while not vad.empty():
+            decode(np.array(vad.front.samples, np.float32), False, seg)
+            vad.pop()
+            seg += 1
+            cur = np.zeros(0, np.float32)
+            since = 0
+    vad.flush()
+    while not vad.empty():
+        decode(np.array(vad.front.samples, np.float32), False, seg)
+        vad.pop()
+        seg += 1
+    return out
+
+
+def whisper_hits(texts, words, similar=0.72, short_exact=True):
+    """Quantos chamados o app emitiria a partir das transcrições (mesma regra de Whisper.handle)."""
+    hits, called_in = [], -1
+    for text, early, seg in texts:
+        if not text or any(g in text.lower() for g in GHOSTS):
+            continue
+        word = next((w for w in words if likeness(w, text, short_exact) >= similar), None)
+        if early:
+            if word and called_in != seg:
+                called_in = seg
+                hits.append(word)
+            continue
+        if word and called_in != seg:
+            hits.append(word)
+    return hits
+
+
+# ---------------- Vosk ----------------
+
+_vosk_model = None
+
+
+def vosk_model():
+    global _vosk_model
+    if _vosk_model is None:
+        import vosk
+        vosk.SetLogLevel(-1)
+        _vosk_model = vosk.Model(os.path.join(ASSETS, "model-pt"))
+    return _vosk_model
+
+
+class SGain:
+    def __init__(self):
+        self.level, self.last, self.x1, self.y1 = 400.0, 1.0, 0.0, 0.0
+
+    def apply(self, src):
+        hp = _hp(self, src.astype(np.float64))
+        n = len(src)
+        rms = float(np.sqrt(np.mean(hp ** 2)))
+        self.level = max(rms, self.level * 0.985)
+        target = min(max(2500.0 / max(self.level, 1.0), 0.5), 30.0)
+        g = self.last + (target - self.last) * np.arange(n) / n
+        self.last = target
+        return np.clip(hp * g, -32767, 32767).astype(np.int16), rms
+
+
+def spellings(word, limit=12):
+    base = word.lower().strip()
+    plain = "".join(c for c in unicodedata.normalize("NFD", base) if ord(c) < 128)
+    if len(plain.replace(" ", "")) <= SHORT:
+        return list(dict.fromkeys([base, plain]))
+    swaps = [("ph", "f"), ("th", "t"), ("y", "i"), ("w", "u"), ("k", "c"), ("ll", "l"), ("nn", "n"), ("tt", "t"),
+             ("ss", "s"), ("z", "s"), ("s", "z"), ("i", "e"), ("e", "i"), ("u", "o"), ("o", "u"), ("h", "")]
+    out = list(dict.fromkeys([base, plain]))
+    frontier = [plain]
+    key = phonetic_key(plain)
+    for _ in range(2):
+        nxt = []
+        for f in frontier:
+            for a, b in swaps:
+                i = f.find(a)
+                while i >= 0:
+                    nxt.append(f[:i] + b + f[i + len(a):])
+                    i = f.find(a, i + 1)
+        nxt = [x for x in dict.fromkeys(nxt) if x.strip() and x not in out]
+        nxt.sort(key=lambda x: distance(phonetic_key(x), key))
+        frontier = nxt
+        out += nxt[:limit]
+    return [x for x in out if x in (base, plain) or distance(phonetic_key(x), key) <= 1][:limit]
+
+
+def run_vosk(pcm, words, cfg):
+    """Devolve as palavras confirmadas pelo Spotter, na ordem."""
+    import vosk
+    model = vosk_model()
+    alias = {}
+    for w in words:
+        for v in spellings(w) if cfg.get("variants", True) else [w]:
+            alias.setdefault(v, w)
+    spot = vosk.KaldiRecognizer(model, RATE, json.dumps(list(alias) + ["[unk]"]))
+    checker = vosk.KaldiRecognizer(model, RATE)
+    checker.SetMaxAlternatives(10)
+    gain = SGain()
+    recent = np.zeros(RATE * 12 // 5, np.int16)
+    hits_n, suspect, wait, floor = 0, None, 0, 1000.0
+    HOLD, TAIL, COOLDOWN = cfg.get("hold", 3), 6, 12
+    similar = cfg.get("vosk_similar", 0.6)
+    short_exact = cfg.get("short_exact", True)
+    out = []
+    for i in range(0, len(pcm) - BLOCK + 1, BLOCK):
+        loud, rms = gain.apply(pcm[i:i + BLOCK])
+        floor = min(max(rms, 1.0), floor * 1.002)
+        recent = np.concatenate([recent[BLOCK:], loud])
+        final = spot.AcceptWaveform(loud.tobytes())
+        text = json.loads(spot.Result())["text"] if final else json.loads(spot.PartialResult())["partial"]
+        word = next((v for k, v in alias.items() if f" {k} " in f" {text} "), None)
+        hits_n = hits_n + 1 if word else 0
+        if wait > -COOLDOWN:
+            wait -= 1
+        if word and (hits_n >= HOLD or final) and suspect is None and wait <= -COOLDOWN:
+            suspect, wait = word, TAIL
+        if final:
+            hits_n = 0
+        if suspect is None or wait > 0:
+            continue
+        s, suspect = suspect, None
+        checker.Reset()
+        checker.AcceptWaveform(recent.tobytes())
+        alts = json.loads(checker.FinalResult()).get("alternatives", [])
+        texts = [a["text"] for a in alts if a.get("text", "").strip()]
+        ok = bool(texts) and max(likeness(s, t, short_exact) for t in texts) >= similar
+        if ok:
+            out.append(s)
+            spot.Reset()
+            hits_n = 0
+    return out
+
+
+def read_wav(path):
+    import soundfile as sf
+    x, r = sf.read(path, dtype="int16")
+    if x.ndim > 1:
+        x = x[:, 0]
+    assert r == RATE, (path, r)
+    return x

@@ -34,7 +34,11 @@ class Spotter(
         private const val OPTIONS = 10      // hipóteses do vocabulário completo consideradas
     }
 
-    private val spotter = Recognizer(model, RATE.toFloat(), JSONArray(words + "[unk]").toString())
+    // cada grafia que soa como a palavra-chave aponta para ela: "filipe" → "Felipe"
+    private val alias = LinkedHashMap<String, String>().apply {
+        for (w in words) for (v in Phonetic.spellings(w)) putIfAbsent(v, w)
+    }
+    private val spotter = Recognizer(model, RATE.toFloat(), JSONArray(alias.keys.toList() + "[unk]").toString())
     private val checker = Recognizer(model, RATE.toFloat()).apply { setMaxAlternatives(OPTIONS) }
     private val gain = Gain()
     private val recent = ShortArray(RATE * 12 / 5)
@@ -60,7 +64,7 @@ class Spotter(
         val text = if (final) JSONObject(spotter.result).optString("text") else JSONObject(spotter.partialResult).optString("partial")
         // o ganho também amplifica o ruído: só conta como fala o que se destaca do fundo
         speech = text.isNotBlank() && rms > floor * 2.5f
-        val word = words.firstOrNull { " $text ".contains(" $it ") }
+        val word = alias.entries.firstOrNull { " $text ".contains(" ${it.key} ") }?.value
         hits = if (word != null) hits + 1 else 0
 
         if (wait > -COOLDOWN) wait--

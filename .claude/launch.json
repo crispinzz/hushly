@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "gravador",
+      "runtimeExecutable": "tools/treino/.venv/Scripts/python.exe",
+      "runtimeArgs": ["tools/treino/gravador/servidor.py"],
+      "port": 8765
+    }
+  ]
+}

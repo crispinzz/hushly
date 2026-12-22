@@ -1,0 +1,33 @@
+Hushly - Proprietary License
+Copyright (c) 2026 Gabriel Crispin (crispinzz). All rights reserved.
+
+This is not open source software. The source code, design, name and logo of
+Hushly are the exclusive property of the copyright holder.
+
+Without prior written permission from the copyright holder, you may not copy,
+modify, publish, distribute, sublicense, sell, or create derivative works from
+any part of this project, nor use it in another product or service.
+
+You may install and use, for personal and non-commercial purposes, the
+application packages (APK) officially published by the copyright holder.
+
+Viewing this repository grants no other right. Rights that the GitHub Terms of
+Service give to other GitHub users, or that the law does not allow to be
+waived, are not affected.
+
+Third-party components (including Vosk, sherpa-onnx, OpenAI Whisper, Silero VAD
+and AndroidX) belong to their respective owners and remain under their own
+licenses.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. TO THE EXTENT
+PERMITTED BY LAW, THE COPYRIGHT HOLDER IS NOT LIABLE FOR ANY DAMAGES ARISING
+FROM ITS USE.
+---
+Hushly - Licença proprietária
+Copyright (c) 2026 Gabriel Crispin (crispinzz). Todos os direitos reservados.
+
+Este software não é livre nem de código aberto. É proibido copiar, modificar,
+publicar, distribuir, vender ou criar obras derivadas sem autorização prévia e
+por escrito do titular. É permitido instalar e usar, para fins pessoais e não
+comerciais, os APKs publicados oficialmente pelo titular. Componentes de
+terceiros seguem as próprias licenças.

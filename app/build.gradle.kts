@@ -30,4 +30,5 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation(files("libs/sherpa-onnx-2.0.4.aar"))
     implementation("com.alphacephei:vosk-android:0.3.75")
+    testImplementation("junit:junit:4.13.2")
 }

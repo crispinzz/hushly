@@ -8,3 +8,9 @@ app/src/main/assets/whisper/
 app/src/main/assets/model-pt/
 app/src/androidTest/assets/bench/
 previa-telas.png
+tools/treino/.venv/
+tools/treino/data/
+tools/treino/cache/
+tools/treino/out/
+__pycache__/
+tools/treino/.venv-tts/

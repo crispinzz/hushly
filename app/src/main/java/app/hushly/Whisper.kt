@@ -38,19 +38,26 @@ class Whisper(
     companion object {
         const val RATE = 16000
         private const val SIMILAR = 0.72f      // semelhança mínima com a palavra-chave
+        private const val SHORT = 3            // palavras até este tamanho ("oi") exigem igualdade exata
         private const val EARLY = RATE         // transcreve a fala em andamento a cada 1 s
         private const val LONGEST = RATE * 6   // a checagem antecipada olha no máximo os últimos 6 s
 
-        fun whisper(assets: AssetManager?) = OfflineRecognizer(
+        /** Modelo em assets/whisper. Padrão base: roda bem em celulares de entrada (Poco C65); small só se for colocado lá. */
+        fun size(assets: AssetManager?): String {
+            val have = assets?.list("whisper").orEmpty()
+            return listOf("small", "base").firstOrNull { "$it-encoder.int8.onnx" in have } ?: "base"
+        }
+
+        fun whisper(assets: AssetManager?, model: String = size(assets)) = OfflineRecognizer(
             assets,
             OfflineRecognizerConfig(
                 modelConfig = OfflineModelConfig(
                     whisper = OfflineWhisperModelConfig(
-                        encoder = "whisper/base-encoder.int8.onnx",
-                        decoder = "whisper/base-decoder.int8.onnx",
+                        encoder = "whisper/$model-encoder.int8.onnx",
+                        decoder = "whisper/$model-decoder.int8.onnx",
                         language = "pt",
                     ),
-                    tokens = "whisper/base-tokens.txt",
+                    tokens = "whisper/$model-tokens.txt",
                     modelType = "whisper",
                     numThreads = 4,
                 ),
@@ -58,14 +65,21 @@ class Whisper(
         )
 
         /** Maior semelhança entre a palavra-chave e qualquer trecho do texto (1 = idêntico). */
-        fun likeness(word: String, text: String): Float {
-            val w = squash(word).replace(" ", "")
-            val t = squash(text).split(" ").filter { it.isNotEmpty() }
+        fun likeness(word: String, text: String): Float =
+            max(similarity(squash(word), squash(text), word), similarity(Phonetic.key(word), Phonetic.key(text), word))
+
+        /** Compara pela grafia e pelo som; vale a maior das duas. */
+        private fun similarity(wordForm: String, textForm: String, word: String): Float {
+            val w = wordForm.replace(" ", "")
+            if (w.isEmpty()) return 0f
+            val t = textForm.split(" ").filter { it.isNotEmpty() }
+            // em palavra curta, uma letra de diferença já é outra palavra: "foi" não é "oi"
+            val exact = w.length <= SHORT
             val most = word.count { it == ' ' } + 2
             var best = 0f
             for (i in t.indices) for (k in 1..most) if (i + k <= t.size) {
                 val x = t.subList(i, i + k).joinToString("")
-                best = max(best, 1f - distance(w, x).toFloat() / max(w.length, x.length))
+                if (exact) { if (x == w) return 1f } else best = max(best, 1f - distance(w, x).toFloat() / max(w.length, x.length))
             }
             return best
         }
@@ -79,7 +93,7 @@ class Whisper(
             return out.toString()
         }
 
-        private fun distance(a: String, b: String): Int {
+        internal fun distance(a: String, b: String): Int {
             var prev = IntArray(b.length + 1) { it }
             for (i in 1..a.length) {
                 val cur = IntArray(b.length + 1)

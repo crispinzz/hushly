@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -102,6 +103,12 @@ object Engine {
         vibrate = prefs.getBoolean("vibrate", true)
         relay = prefs.getBoolean("relay", false)
         restoreVolume() // caso o app tenha sido encerrado com o volume abaixado
+        // fone desligado no meio do chamado: o volume dele só pode voltar quando ele reconectar
+        audio.registerAudioDeviceCallback(object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
+                main.postDelayed({ if (calledBy == null) restoreVolume() }, 1000)
+            }
+        }, main)
         thread(name = "model") { loadModel() }
     }
 
@@ -235,7 +242,8 @@ object Engine {
         } else {
             val cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
             val low = (cur * duckPercent / 100f).roundToInt()
-            prefs.edit().putInt("savedVol", cur).putInt("lowVol", low).commit()
+            prefs.edit().putInt("savedVol", cur).putInt("lowVol", low)
+                .putBoolean("volHeadphones", headphonesConnected()).commit()
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
         }
         if (vibrate) ctx.getSystemService(Vibrator::class.java)
@@ -255,9 +263,11 @@ object Engine {
     private fun restoreVolume() {
         val saved = prefs.getInt("savedVol", -1)
         if (saved < 0) return
+        // o Android guarda um volume por saída: espera a mesma saída voltar
+        if (prefs.getBoolean("volHeadphones", false) && !headphonesConnected()) return
         // se a pessoa mexeu no volume durante o chamado, respeita a escolha dela
         if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == prefs.getInt("lowVol", -1))
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, saved, 0)
-        prefs.edit().remove("savedVol").remove("lowVol").apply()
+        prefs.edit().remove("savedVol").remove("lowVol").remove("volHeadphones").apply()
     }
 }

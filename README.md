@@ -47,7 +47,9 @@ Hushly runs two speech engines on the same audio stream, each doing what it does
 | **Pipeline** | Automatic gain → constrained-grammar spotter → full-vocabulary confirmation over the last 2.4 s | Silero VAD segments speech → Whisper transcribes each segment → fuzzy match against keywords |
 | **Source** | [`Spotter.kt`](app/src/main/java/app/hushly/Spotter.kt) | [`Whisper.kt`](app/src/main/java/app/hushly/Whisper.kt) |
 
-Either engine can trigger a call. Keyword matching ignores accents, punctuation and drawn-out letters, and tolerates small recognition errors through normalized Levenshtein similarity.
+Either engine can trigger a call. Keyword matching ignores accents, punctuation and drawn-out letters, and tolerates small recognition errors through normalized Levenshtein similarity. Words are also compared by how they sound in Brazilian Portuguese ([`Phonetic.kt`](app/src/main/java/app/hushly/Phonetic.kt)), so "Felipe" and "Phelipe" match. Keywords of up to three letters, such as "oi", must match exactly, otherwise "foi" would trigger them.
+
+Rules and models can be measured on a PC with the harness in [`tools/treino`](tools/treino/README.md).
 
 ### Benchmark
 
@@ -109,3 +111,7 @@ Requires JDK 17+ and Android SDK 36. Minimum supported Android version: 8.0 (API
 ## Acknowledgements
 
 [Vosk](https://alphacephei.com/vosk) · [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) · [OpenAI Whisper](https://github.com/openai/whisper) · [Silero VAD](https://github.com/snakers4/silero-vad)
+
+## License
+
+Proprietary. Copyright © 2026 Gabriel Crispin. All rights reserved. This is not open source: copying, modifying or redistributing it requires written permission. See [`LICENSE`](LICENSE). Third-party components keep their own licenses.

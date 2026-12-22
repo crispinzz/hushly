@@ -1,0 +1,19 @@
+"""Gera app/src/test/resources/paridade.tsv, que o LikenessTest.kt confere contra o Kotlin.
+
+Rode depois de mudar as regras de texto em hushly.py: paridade.py
+"""
+import os
+
+import hushly as H
+
+PALAVRAS = ["oi", "ei", "Felipe", "Phelipe", "Gabriel", "crispim", "Thaís", "Rafael", "João", "Conceição", "Kauã", "ana clara", "Guilherme"]
+TEXTOS = ["Oi!", "Oiii, tudo bem?", "Foi ontem que ele chegou.", "dois", "Ei, você!", "Ô filipe, vem cá.", "Ela abriu a janela do quarto.",
+          "O Gabrieu disse que vem.", "Crispinho!", "Cri-spin!", "rafaeu", "ei tais", "O João saiu", "conseisao", "Cauã", "Ana Clara, vem",
+          "guilerme", "", "123"]
+out = os.path.join(H.ROOT, "app", "src", "test", "resources")
+os.makedirs(out, exist_ok=True)
+with open(os.path.join(out, "paridade.tsv"), "w", encoding="utf-8", newline="\n") as f:
+    for w in PALAVRAS:
+        f.write("G\t" + w + "\t" + "|".join(H.spellings(w)) + "\n")
+        for t in TEXTOS:
+            f.write(f"L\t{w}\t{t}\t{H.likeness(w, t):.6f}\n")

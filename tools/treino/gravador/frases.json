@@ -1,0 +1,290 @@
+{
+  "nota": "Frases para gravar UMA vez. {nome} vira cada palavra-chave que você digitar no topo da página. 'como' diz o jeito de falar; 'onde' diz a distância.",
+  "grupos": [
+    {
+      "id": "oi",
+      "titulo": "Chamados curtos",
+      "porque": "O \"oi\" curto era o que mais falhava. Várias entonações ensinam o modelo que é a mesma palavra.",
+      "itens": [
+        {
+          "texto": "Oi!",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Oi!",
+          "como": "alto, chamando alguém",
+          "onde": "perto"
+        },
+        {
+          "texto": "Oi?",
+          "como": "perguntando",
+          "onde": "perto"
+        },
+        {
+          "texto": "Oiii!",
+          "como": "esticado",
+          "onde": "perto"
+        },
+        {
+          "texto": "Oi, oi!",
+          "como": "rápido",
+          "onde": "perto"
+        },
+        {
+          "texto": "Oi",
+          "como": "baixinho, quase cochichando",
+          "onde": "perto"
+        },
+        {
+          "texto": "Ei!",
+          "como": "alto",
+          "onde": "perto"
+        },
+        {
+          "texto": "Ei, você!",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Psiu!",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Ô!",
+          "como": "alto, chamando",
+          "onde": "perto"
+        },
+        {
+          "texto": "Alô?",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Oi, tudo bem?",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Oi, vem cá um minuto.",
+          "como": "normal",
+          "onde": "perto"
+        }
+      ]
+    },
+    {
+      "id": "nome",
+      "titulo": "Seu nome (ou apelido) chamando",
+      "porque": "É o chamado de verdade: o nome sozinho e dentro de frases, com entonações diferentes.",
+      "porNome": true,
+      "itens": [
+        {
+          "texto": "{nome}!",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "{nome}!",
+          "como": "alto, chamando de longe",
+          "onde": "perto"
+        },
+        {
+          "texto": "{nome}?",
+          "como": "perguntando",
+          "onde": "perto"
+        },
+        {
+          "texto": "Ô {nome}!",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Ei {nome}, vem cá.",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Oi {nome}, tudo bem?",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "{nome}, tá me ouvindo?",
+          "como": "um pouco impaciente",
+          "onde": "perto"
+        },
+        {
+          "texto": "{nome}, o almoço tá pronto!",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Ô {nome}, olha isso aqui.",
+          "como": "rápido",
+          "onde": "perto"
+        }
+      ]
+    },
+    {
+      "id": "longe",
+      "titulo": "De longe (o mais valioso)",
+      "porque": "Áudio real de longe ninguém consegue simular direito. Deixe o celular/PC parado e vá para a distância indicada. O ruído de TV/música eu adiciono depois no computador, não precisa ligar nada.",
+      "porNome": true,
+      "itens": [
+        {
+          "texto": "Oi!",
+          "como": "voz normal",
+          "onde": "~3 m do microfone"
+        },
+        {
+          "texto": "Oi!",
+          "como": "alto, chamando",
+          "onde": "~3 m do microfone"
+        },
+        {
+          "texto": "{nome}!",
+          "como": "voz normal",
+          "onde": "~3 m do microfone"
+        },
+        {
+          "texto": "Ô {nome}, vem cá!",
+          "como": "alto, chamando",
+          "onde": "~3 m do microfone"
+        },
+        {
+          "texto": "Oi!",
+          "como": "alto, chamando",
+          "onde": "outro cômodo, porta aberta"
+        },
+        {
+          "texto": "{nome}!",
+          "como": "alto, chamando",
+          "onde": "outro cômodo, porta aberta"
+        },
+        {
+          "texto": "Ei {nome}!",
+          "como": "gritando",
+          "onde": "outro cômodo, porta aberta"
+        }
+      ]
+    },
+    {
+      "id": "parecidas",
+      "titulo": "Parecidas, mas NÃO são chamado",
+      "porque": "Palavras que soam como \"oi\" ou nomes. Ensinam o modelo a não pausar sua música à toa.",
+      "itens": [
+        {
+          "texto": "Foi ontem que ele chegou.",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Eu comprei oito laranjas.",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Por favor, fecha a porta.",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Boa noite pra vocês.",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "O dia foi longo hoje.",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Ela abriu a janela do quarto.",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "O papel caiu no chão.",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Feliz aniversário, tudo de bom.",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Coitado, ele se machucou.",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Hoje eu vou dormir cedo.",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Ô loco, que calor.",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Eu acho que sim.",
+          "como": "normal",
+          "onde": "perto"
+        }
+      ]
+    },
+    {
+      "id": "conversa",
+      "titulo": "Conversa normal",
+      "porque": "Fala corrida, sem chamar ninguém. Serve para medir disparos falsos por hora. Leia com calma, como se estivesse conversando.",
+      "itens": [
+        {
+          "texto": "Hoje o trânsito tava horrível. Saí de casa cedo, mas mesmo assim cheguei atrasado. Na volta passei no mercado, comprei pão, leite e umas frutas, e ainda esqueci o café.",
+          "como": "conversando, natural",
+          "onde": "perto"
+        },
+        {
+          "texto": "Você viu o jogo ontem? O primeiro tempo foi fraco, mas no segundo o time melhorou bastante. Acho que se tivesse começado assim, tinha ganhado fácil.",
+          "como": "conversando, natural",
+          "onde": "perto"
+        },
+        {
+          "texto": "Amanhã tenho reunião às nove. Depois preciso resolver umas coisas no banco e, se der tempo, passo na casa da minha mãe pra almoçar.",
+          "como": "conversando, natural",
+          "onde": "perto"
+        },
+        {
+          "texto": "Esse fim de semana a gente pode ver um filme, pedir uma pizza e ficar em casa mesmo. Tá muito frio pra sair.",
+          "como": "conversando, natural",
+          "onde": "~3 m do microfone"
+        },
+        {
+          "texto": "O vizinho tá fazendo obra de novo. Desde cedo é barulho de furadeira, não dá nem pra pensar direito.",
+          "como": "conversando, natural",
+          "onde": "perto"
+        }
+      ]
+    },
+    {
+      "id": "mencao",
+      "titulo": "Falando de você (sem chamar)",
+      "porque": "Medimos à parte: o app também abaixa a música aqui, como você decidiu.",
+      "porNome": true,
+      "itens": [
+        {
+          "texto": "O {nome} disse que vem mais tarde.",
+          "como": "normal",
+          "onde": "perto"
+        },
+        {
+          "texto": "Fala pro {nome} que o almoço tá pronto.",
+          "como": "normal",
+          "onde": "perto"
+        }
+      ]
+    }
+  ]
+}

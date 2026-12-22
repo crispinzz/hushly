@@ -79,6 +79,7 @@ class ListenService : Service() {
         wake?.let { if (it.isHeld) it.release() }
         Engine.listening = false
         Engine.level = 0f
+        Engine.hearPartial("")
         Engine.release()
         super.onDestroy()
     }
@@ -107,7 +108,8 @@ class ListenService : Service() {
     private fun newWhisper(): Whisper? {
         val asr = Engine.asr ?: return null
         return Whisper(assets, asr, ::active, onText = { text, word ->
-            if (word != null) Engine.trigger(word)
+            // o Whisper pode terminar uma frase depois de a escuta ser desligada
+            if (word != null && running) Engine.trigger(word)
             if (Engine.watching) Engine.hear(text, if (word != null) Heard.CALLED else Heard.SPEECH)
         })
     }
