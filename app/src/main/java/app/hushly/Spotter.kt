@@ -87,6 +87,16 @@ class Spotter(
         return s
     }
 
+    /** Esquece o que ouviu: o nome de um chamado que já passou não pode chamar de novo. */
+    fun reset() {
+        spotter.reset()
+        recent.fill(0)
+        before.clear()
+        open = 0
+        hits = 0
+        suspect = null
+    }
+
     private fun hear(pcm: ShortArray, n: Int) {
         val final = spotter.acceptWaveForm(pcm, n)
         val text = if (final) JSONObject(spotter.result).optString("text") else JSONObject(spotter.partialResult).optString("partial")

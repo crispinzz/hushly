@@ -344,6 +344,7 @@ class ListenService : Service() {
     private fun listen(): Boolean {
         var headphones = Engine.headphonesConnected()
         var spokeAt = 0L
+        var searched = true
         var mic = Mic(Engine.speakerPlaying())
         var checkAt = 0L
         var playedAt = 0L
@@ -405,6 +406,8 @@ class ListenService : Service() {
                 val watching = Engine.watching && Engine.visible
                 // durante um chamado basta saber se ainda há conversa
                 val searching = Engine.calledBy == null
+                if (searching && !searched) spotter?.reset()
+                searched = searching
                 if (searching) spotter?.process(buf, n)?.let {
                     Engine.trigger(it)
                     if (watching) Engine.hear(it, Heard.CALLED)
