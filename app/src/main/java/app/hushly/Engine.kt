@@ -291,7 +291,11 @@ object Engine {
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
         }
         if (vibrate) ctx.getSystemService(Vibrator::class.java)
-            ?.vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE))
+            ?.vibrate(
+                VibrationEffect.createOneShot(250, VibrationEffect.DEFAULT_AMPLITUDE),
+                // como alarme, vibra também no silencioso e com a economia de bateria ligada
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+            )
         main.removeCallbacks(tick)
         main.post(tick)
     }
