@@ -306,7 +306,7 @@ def run_vosk(pcm, words, cfg):
     for w in words:
         for v in spellings(w) if cfg.get("variants", True) else [w]:
             alias.setdefault(v, w)
-    spot = vosk.KaldiRecognizer(model, RATE, json.dumps(list(alias) + ["[unk]"]))
+    spot = vosk.KaldiRecognizer(model, RATE, json.dumps(list(alias) + ["[unk]"], ensure_ascii=False))
     checker = vosk.KaldiRecognizer(model, RATE)
     checker.SetMaxAlternatives(10)
     gain = SGain()
