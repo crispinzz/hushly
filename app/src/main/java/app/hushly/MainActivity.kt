@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
 
     private fun has(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
     private fun granted() = has(Manifest.permission.RECORD_AUDIO)
+    private fun canNotify() = Build.VERSION.SDK_INT < 33 || has(Manifest.permission.POST_NOTIFICATIONS)
 
     override fun onStart() {
         super.onStart()
@@ -42,7 +43,7 @@ class MainActivity : ComponentActivity() {
             Engine.listening -> ListenService.pause(this)
             Engine.asr == null -> Engine.say(Engine.modelError ?: "Carregando a voz")
             Engine.words.none { it.on } -> Engine.say("Ative uma palavra")
-            granted() -> ListenService.listenNow(this)
+            granted() && canNotify() -> ListenService.listenNow(this)
             else -> ask.launch(
                 if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
                 else arrayOf(Manifest.permission.RECORD_AUDIO)
