@@ -332,6 +332,7 @@ class ListenService : Service() {
 
     /** Ouve até alguém desligar (falso) ou a música acabar (verdadeiro). */
     private fun listen(): Boolean {
+        var spokeAt = 0L
         var mic = Mic(Engine.speakerPlaying())
         var checkAt = 0L
         var playedAt = 0L
@@ -386,15 +387,20 @@ class ListenService : Service() {
                     tried = true
                     spotter = newSpotter()
                 }
-                val sp = spotter
                 val wh = whisper ?: newWhisper().also { whisper = it }
-                sp?.process(buf, n)?.let {
+                val watching = Engine.watching
+                // durante um chamado basta saber se ainda há conversa
+                val searching = Engine.calledBy == null
+                if (searching) spotter?.process(buf, n)?.let {
                     Engine.trigger(it)
-                    if (Engine.watching) Engine.hear(it, Heard.CALLED)
+                    if (watching) Engine.hear(it, Heard.CALLED)
                 }
-                wh?.process(buf, n)
+                wh?.process(buf, n, searching || watching)
                 val talking = wh?.speech == true
-                if (talking && Engine.calledBy != null) Engine.speechHeard()
+                if (talking && !searching && now - spokeAt > 300) {
+                    spokeAt = now
+                    Engine.speechHeard()
+                }
                 Engine.hearPartial(if (Engine.watching && talking) "…" else "")
             }
             return false

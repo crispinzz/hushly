@@ -181,12 +181,14 @@ class Whisper(
     var speech = false
         private set
 
-    fun process(buf: ShortArray, n: Int) {
+    /** Com [transcribe] falso, só acompanha se há fala. */
+    fun process(buf: ShortArray, n: Int, transcribe: Boolean = true) {
+                if (!transcribe) jobs.clear()
         val f = FloatArray(n)
         gain.apply(buf, f, n)
         vad.acceptWaveform(f)
         speech = vad.isSpeechDetected()
-        if (speech) {
+        if (speech && transcribe) {
             if (currentLen + n > current.size) {
                 System.arraycopy(current, n, current, 0, current.size - n)
                 currentLen = current.size - n
@@ -201,7 +203,7 @@ class Whisper(
             }
         }
         while (!vad.empty()) {
-            submit(Job(vad.front().samples, false, segment))
+            if (transcribe) submit(Job(vad.front().samples, false, segment))
             vad.pop()
             segment++
             currentLen = 0
