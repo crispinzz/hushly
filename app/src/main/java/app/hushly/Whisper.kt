@@ -44,7 +44,12 @@ class Whisper(
         private const val EARLY = RATE         // transcreve a fala em andamento a cada 1 s
         private const val LONGEST = RATE * 6   // a checagem antecipada olha no máximo os últimos 6 s
 
+        /** Quanto demora uma transcrição neste celular, em ms (média móvel); 0 = ainda não medido. */
+        @Volatile var cost = 0f
+            private set
+
         private fun transcribe(asr: OfflineRecognizer, samples: FloatArray): String {
+            val t0 = SystemClock.elapsedRealtime()
             val s = asr.createStream()
             try {
                 s.acceptWaveform(samples, RATE)
@@ -52,7 +57,19 @@ class Whisper(
                 return asr.getResult(s).text.trim()
             } finally {
                 s.release()
+                val ms = (SystemClock.elapsedRealtime() - t0).toFloat()
+                cost = if (cost == 0f) ms else cost * 0.8f + ms * 0.2f
             }
+        }
+
+        /** Mede a velocidade do celular com um segundo de ruído baixo. A primeira vez só aquece o modelo. */
+        fun measure(asr: OfflineRecognizer) {
+            val r = java.util.Random(1)
+            val noise = FloatArray(RATE) { (r.nextGaussian() * 0.01).toFloat() }
+            transcribe(asr, noise)
+            cost = 0f
+            transcribe(asr, noise)
+            Log.i("Fone", "whisper leva ${cost.toInt()} ms por trecho")
         }
 
         /** Modelo em assets/whisper. Padrão base: roda bem em celulares de entrada (Poco C65); small só se for colocado lá. */
@@ -174,7 +191,8 @@ class Whisper(
             System.arraycopy(f, 0, current, currentLen, n)
             currentLen += n
             sinceEarly += n
-            if (sinceEarly >= EARLY && currentLen >= EARLY && jobs.isEmpty()) {
+            // no máximo metade do tempo transcrevendo a fala em andamento
+            if (sinceEarly >= max(EARLY, (cost * 2 * RATE / 1000).toInt()) && currentLen >= EARLY && jobs.isEmpty()) {
                 sinceEarly = 0
                 submit(Job(current.copyOf(currentLen), true, segment))
             }

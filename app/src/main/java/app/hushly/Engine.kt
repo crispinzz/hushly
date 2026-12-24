@@ -153,6 +153,9 @@ object Engine {
             android.util.Log.e("Fone", "model", e)
         }
         loaded = true
+        asr?.let {
+            try { Whisper.measure(it) } catch (e: Throwable) { android.util.Log.e("Fone", "whisper", e) }
+        }
     }
 
     // ---- ajustes ----
