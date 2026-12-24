@@ -63,7 +63,11 @@ class ListenService : Service() {
             val nm = c.getSystemService(NotificationManager::class.java)
             nm.deleteNotificationChannel("listen") // canal antigo: a importância de um canal criado não muda
             nm.createNotificationChannel(
-                NotificationChannel("active", "Escuta ativa", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel("active", "Escuta ativa", NotificationManager.IMPORTANCE_HIGH).apply {
+                    setSound(null, null) // aparece na tela sem interromper a música
+                    enableVibration(false)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                }
             )
             nm.createNotificationChannel(NotificationChannel("ready", "Esperando música", NotificationManager.IMPORTANCE_LOW))
             return Notification.Builder(c, if (loud) "active" else "ready")
