@@ -1,6 +1,7 @@
 package app.hushly
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.media.AudioAttributes
@@ -35,6 +36,7 @@ class Heard(val id: Long, val text: String, val kind: Int) {
 /** Estado do app e a reação a um chamado (abaixar/pausar e depois restaurar). */
 @SuppressLint("StaticFieldLeak")
 object Engine {
+    private const val LEAST_RAM = 2_300_000_000L // celular de 3 GB para cima
     private const val SLOW = 1100f               // ms por trecho
     private lateinit var ctx: Context
     private lateinit var prefs: SharedPreferences
@@ -156,7 +158,8 @@ object Engine {
             android.util.Log.e("Fone", "vosk", e)
         }
         // um motor continua servindo se o outro falhar
-        try {
+        val ram = ActivityManager.MemoryInfo().also { ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.totalMem
+        if (ram >= LEAST_RAM || vosk == null) try {
             asr = Whisper.whisper(ctx.assets)
         } catch (e: Throwable) {
             android.util.Log.e("Fone", "whisper", e)
