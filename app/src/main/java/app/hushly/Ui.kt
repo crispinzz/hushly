@@ -3,6 +3,7 @@ package app.hushly
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -218,7 +219,7 @@ private fun RowScope.Stat(value: String, label: String, icon: DrawScope.() -> Un
 // ---------------------------------------------------------------- início
 
 @Composable
-fun HomeScreen(onToggle: () -> Unit, onWords: () -> Unit, onAmbient: () -> Unit) {
+fun HomeScreen(onToggle: () -> Unit, onOff: () -> Unit, onWords: () -> Unit, onAmbient: () -> Unit) {
     val time = now()
     // primeira abertura: pergunta a palavra-chave
     var adding by remember { mutableStateOf(Engine.words.isEmpty()) }
@@ -264,7 +265,7 @@ fun HomeScreen(onToggle: () -> Unit, onWords: () -> Unit, onAmbient: () -> Unit)
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.u, vertical = 12.u), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             RoundButton("Adicionar palavra", { adding = true }) { keyboardIcon() }
-            Halftone(Engine.listening, if (Engine.listening) "Parar de ouvir" else "Começar a ouvir", onToggle)
+            Halftone(Engine.listening, if (Engine.listening) "Parar de ouvir" else "Começar a ouvir", onToggle, onOff)
             RoundButton("Ver o que ele ouve", onAmbient) { squareRing() }
         }
     }
@@ -293,9 +294,15 @@ private fun RoundButton(label: String, onClick: () -> Unit, icon: DrawScope.() -
     }
 }
 
+/** Laranja = microfone aberto; branco = fechado. Segurar desliga também a prontidão. */
 @Composable
-private fun Halftone(on: Boolean, label: String, onClick: () -> Unit) {
-    Canvas(Modifier.size(124.u, 58.u).tap(label, onClick)) {
+private fun Halftone(on: Boolean, label: String, onClick: () -> Unit, onHold: () -> Unit) {
+    Canvas(
+        Modifier.size(124.u, 58.u).semantics { contentDescription = label }.combinedClickable(
+            remember { MutableInteractionSource() }, null, role = Role.Button,
+            onLongClickLabel = "Desligar de vez", onLongClick = onHold, onClick = onClick,
+        )
+    ) {
         val b = size.height * 0.055f
         drawRoundRect(Faint, cornerRadius = CornerRadius(size.height / 2))
         drawRoundRect(
@@ -527,7 +534,7 @@ private fun Pill(label: String, bg: Color, onClick: () -> Unit) {
 
 /** Mostra o que o microfone ouve. As frases aparecem e evaporam: nada é salvo. */
 @Composable
-fun AmbientScreen(onToggle: () -> Unit, onBack: () -> Unit) {
+fun AmbientScreen(onToggle: () -> Unit, onOff: () -> Unit, onBack: () -> Unit) {
     DisposableEffect(Unit) {
         Engine.watching = true
         onDispose {
@@ -565,7 +572,7 @@ fun AmbientScreen(onToggle: () -> Unit, onBack: () -> Unit) {
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.u, vertical = 12.u), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Spacer(Modifier.size(58.u))
-            Halftone(Engine.listening, if (Engine.listening) "Parar de ouvir" else "Começar a ouvir", onToggle)
+            Halftone(Engine.listening, if (Engine.listening) "Parar de ouvir" else "Começar a ouvir", onToggle, onOff)
             Spacer(Modifier.size(58.u))
         }
     }

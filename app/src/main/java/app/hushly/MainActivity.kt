@@ -51,6 +51,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun off() {
+        if (!Engine.armed) return
+        ListenService.off(this)
+        Engine.say("Desligado")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bar = SystemBarStyle.light(0, 0)
@@ -63,8 +69,8 @@ class MainActivity : ComponentActivity() {
             Crossfade(screen, animationSpec = tween(350), label = "screen") {
                 when (it) {
                     "load" -> LoadingScreen { screen = "home" }
-                    "home" -> HomeScreen(onToggle = ::toggle, onWords = { screen = "words" }, onAmbient = { screen = "ambient" })
-                    "ambient" -> AmbientScreen(onToggle = ::toggle) { screen = "home" }
+                    "home" -> HomeScreen(onToggle = ::toggle, onOff = ::off, onWords = { screen = "words" }, onAmbient = { screen = "ambient" })
+                    "ambient" -> AmbientScreen(onToggle = ::toggle, onOff = ::off) { screen = "home" }
                     else -> WordsScreen { screen = "home" }
                 }
             }
