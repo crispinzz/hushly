@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Engine.visible = true
-        // o Android encerrou o serviço ou o celular reiniciou: volta à prontidão
+        // Android ended the service or the phone restarted: back to standby
         if (Engine.auto && !Engine.armed && granted()) ListenService.arm(this)
     }
 

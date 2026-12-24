@@ -70,7 +70,7 @@ private val Faint = Color(0xFFB9BDBC)
 private val Ink = Color.Black
 private val Warm = Color(0xFF2B2523)
 
-/** Unidade da referência: a tela do mockup tem 394 px de largura. */
+/** Design unit: the mockup screen is 394 px wide. */
 private val LocalU = staticCompositionLocalOf { 1.dp }
 private val Number.u: Dp @Composable get() = LocalU.current * this.toFloat()
 private val Number.us: TextUnit
@@ -99,7 +99,7 @@ private fun Modifier.tap(label: String, onClick: () -> Unit) = this
 @Composable
 private fun Screen(content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Bg).systemBarsPadding()) {
-        // em telas curtas, encolhe tudo por igual
+        // on short screens, shrink everything evenly
         CompositionLocalProvider(LocalU provides minOf(maxWidth / 394, maxHeight / 800)) {
             Column(Modifier.fillMaxSize(), content = content)
         }
@@ -110,7 +110,7 @@ private fun Screen(content: @Composable ColumnScope.() -> Unit) {
 private fun now(): LocalDateTime {
     var t by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Engine.visible) {
-        while (Engine.visible) { // com o app fechado o relógio para
+        while (Engine.visible) { // the clock stops while the app is closed
             t = LocalDateTime.now()
             delay(1000L - t.nano / 1_000_000)
         }
@@ -118,7 +118,7 @@ private fun now(): LocalDateTime {
     return t
 }
 
-// ---------------------------------------------------------------- carregamento
+// ---------------------------------------------------------------- loading
 
 @Composable
 fun LoadingScreen(onDone: () -> Unit) {
@@ -148,7 +148,7 @@ fun LoadingScreen(onDone: () -> Unit) {
                     0.67f to Color(0xFFF9AE5C), 0.78f to Color(0xFFF56F2B), 0.9f to Accent, 1f to Color(0xFFC9310F),
                 )
             )
-            // o brilho sobe mais à direita, como na referência
+            // the glow rises more on the right, as in the design
             drawRect(
                 Brush.radialGradient(
                     listOf(Color(0x88F78A34), Color(0x00F78A34)),
@@ -216,12 +216,12 @@ private fun RowScope.Stat(value: String, label: String, icon: DrawScope.() -> Un
     }
 }
 
-// ---------------------------------------------------------------- início
+// ---------------------------------------------------------------- home
 
 @Composable
 fun HomeScreen(onToggle: () -> Unit, onOff: () -> Unit, onWords: () -> Unit, onAmbient: () -> Unit) {
     val time = now()
-    // primeira abertura: pergunta a palavra-chave
+    // first launch: ask for the keyword
     var adding by remember { mutableStateOf(Engine.words.isEmpty()) }
     val called = Engine.calledBy
     val active = Engine.words.filter { it.on }.joinToString(", ") { it.text.replaceFirstChar(Char::uppercase) }
@@ -272,7 +272,7 @@ fun HomeScreen(onToggle: () -> Unit, onOff: () -> Unit, onWords: () -> Unit, onA
     if (adding) WordDialog(null) { adding = false }
 }
 
-/** [on] nulo = botão de ação, sem estado ligado/desligado. */
+/** Null [on] = action button, with no on/off state. */
 @Composable
 private fun Orb(color: Color, label: String, on: Boolean?, onClick: () -> Unit, icon: DrawScope.() -> Unit) {
     val state = when (on) { null -> ""; true -> ", on"; false -> ", off" }
@@ -294,7 +294,7 @@ private fun RoundButton(label: String, onClick: () -> Unit, icon: DrawScope.() -
     }
 }
 
-/** Laranja = microfone aberto; branco = fechado. Segurar desliga também a prontidão. */
+/** Orange = microphone open; white = closed. Holding it also turns standby off. */
 @Composable
 private fun Halftone(on: Boolean, label: String, onClick: () -> Unit, onHold: () -> Unit) {
     Canvas(
@@ -353,7 +353,7 @@ private fun DotClock(t: LocalDateTime, alert: Boolean, modifier: Modifier) {
     }
 }
 
-// ---------------------------------------------------------------- palavras e ajustes
+// ---------------------------------------------------------------- words and settings
 
 @Composable
 fun WordsScreen(onBack: () -> Unit) {
@@ -387,7 +387,7 @@ fun WordsScreen(onBack: () -> Unit) {
                             val y = change.position.y - size.height / 2f
                             val deg = (Math.toDegrees(atan2(x, -y).toDouble()).toFloat() + 360f) % 360f
                             val v = (deg / 3.6f).roundToInt()
-                            // impede o salto de 0 para 100 ao cruzar o topo
+                            // prevents jumping from 0 to 100 when crossing the top
                             if (abs(v - Engine.duckPercent) < 50) Engine.changeDuck(v)
                         }
                     }
@@ -452,7 +452,7 @@ fun WordsScreen(onBack: () -> Unit) {
     editing?.let { WordDialog(it) { editing = null } }
 }
 
-/** Régua preta: segundos de silêncio até a música voltar. */
+/** Black ruler: seconds of silence until the music returns. */
 @Composable
 private fun HoldRuler() {
     val measurer = rememberTextMeasurer()
@@ -530,9 +530,9 @@ private fun Pill(label: String, bg: Color, onClick: () -> Unit) {
     }
 }
 
-// ---------------------------------------------------------------- ao redor
+// ---------------------------------------------------------------- around you
 
-/** Mostra o que o microfone ouve. As frases aparecem e evaporam: nada é salvo. */
+/** Shows what the microphone hears. Phrases appear and evaporate: nothing is saved. */
 @Composable
 fun AmbientScreen(onToggle: () -> Unit, onOff: () -> Unit, onBack: () -> Unit) {
     DisposableEffect(Unit) {
@@ -580,7 +580,7 @@ fun AmbientScreen(onToggle: () -> Unit, onOff: () -> Unit, onBack: () -> Unit) {
 
 private fun Modifier.softBlur(r: Float) = if (r < 0.3f) this else blur(r.dp, BlurredEdgeTreatment.Unbounded)
 
-/** Uma frase: as palavras surgem uma a uma e, segundos depois, evaporam em ordem aleatória. */
+/** One phrase: words appear one by one and, seconds later, evaporate in random order. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeardLine(h: Heard, onGone: () -> Unit) {
@@ -617,7 +617,7 @@ private fun HeardLine(h: Heard, onGone: () -> Unit) {
     }
 }
 
-/** Fundo de pontos, como o do relógio. */
+/** Dotted background, like the clock's. */
 @Composable
 private fun DotField(modifier: Modifier) {
     Canvas(modifier) {
@@ -632,7 +632,7 @@ private fun DotField(modifier: Modifier) {
     }
 }
 
-// ---------------------------------------------------------------- desenho
+// ---------------------------------------------------------------- drawing
 
 private fun DrawScope.polar(deg: Float, r: Float): Offset {
     val a = Math.toRadians(deg.toDouble())

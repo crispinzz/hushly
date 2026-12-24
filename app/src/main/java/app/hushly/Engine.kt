@@ -28,16 +28,16 @@ import kotlin.math.roundToInt
 
 data class Keyword(val text: String, val on: Boolean)
 
-/** Uma frase ouvida. Fica só na memória e some sozinha em segundos: nada é salvo. */
+/** A phrase that was heard. Kept only in memory and gone in seconds: nothing is saved. */
 class Heard(val id: Long, val text: String, val kind: Int) {
     companion object { const val SPEECH = 0; const val CALLED = 1; const val DOUBT = 2 }
 }
 
-/** Estado do app e a reação a um chamado (abaixar/pausar e depois restaurar). */
+/** App state and the reaction to a call (lower/pause, then restore). */
 @SuppressLint("StaticFieldLeak")
 object Engine {
-    private const val LEAST_RAM = 2_300_000_000L // celular de 3 GB para cima
-    private const val SLOW = 1100f               // ms por trecho
+    private const val LEAST_RAM = 2_300_000_000L // phones with 3 GB and up
+    private const val SLOW = 1100f               // ms per segment
     private lateinit var ctx: Context
     private lateinit var prefs: SharedPreferences
     private lateinit var audio: AudioManager
@@ -50,7 +50,7 @@ object Engine {
         private set
     @Volatile var lexicon: Lexicon? = null
         private set
-    /** Celular lento demais para o Whisper transcrever tudo: ele só confere as suspeitas do Vosk. */
+    /** Phone too slow for Whisper to transcribe everything: it only checks Vosk's suspicions. */
     @Volatile var slow = false
         private set
     var loaded by mutableStateOf(false)
@@ -58,13 +58,13 @@ object Engine {
     var modelError by mutableStateOf<String?>(null)
         private set
 
-    /** O microfone está aberto. */
+    /** The microphone is open. */
     var listening by mutableStateOf(false)
-    /** De prontidão: a escuta liga sozinha quando tocar música. */
+    /** Standby: listening starts by itself when music plays. */
     var armed by mutableStateOf(false)
-    /** O app está na tela. */
+    /** The app is on screen. */
     var visible by mutableStateOf(false)
-    /** A pessoa quer a prontidão ligada; vale também depois de reiniciar o celular. */
+    /** The user wants standby on; this also survives a phone restart. */
     var auto: Boolean
         get() = prefs.getBoolean("auto", false)
         set(v) { prefs.edit().putBoolean("auto", v).apply() }
@@ -74,7 +74,7 @@ object Engine {
     var message by mutableStateOf<String?>(null)
         private set
 
-    /** A tela "Ao redor" está aberta: só então o app transcreve tudo o que ouve. */
+    /** The "Around you" screen is open: only then does the app transcribe everything it hears. */
     @Volatile var watching = false
     val heard = androidx.compose.runtime.mutableStateListOf<Heard>()
     var partial by mutableStateOf("")
@@ -120,8 +120,8 @@ object Engine {
         pauseMode = prefs.getBoolean("pause", false)
         vibrate = prefs.getBoolean("vibrate", true)
         relay = prefs.getBoolean("relay", false)
-        restoreVolume() // caso o app tenha sido encerrado com o volume abaixado
-        // fone desligado no meio do chamado: o volume dele só pode voltar quando ele reconectar
+        restoreVolume() // in case the app was killed while the volume was lowered
+        // headphones disconnected mid-call: their volume can only be restored when they reconnect
         audio.registerAudioDeviceCallback(object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
                 main.postDelayed({ if (calledBy == null) restoreVolume() }, 1000)
@@ -136,7 +136,7 @@ object Engine {
 
     private fun loadModel() {
         try {
-            // o Vosk precisa dos arquivos no disco; o Whisper é lido direto do app
+            // Vosk needs its files on disk; Whisper is read straight from the app
             val dir = File(ctx.filesDir, "model-pt")
             val done = File(ctx.filesDir, "model-pt.ok")
             if (!done.exists()) {
@@ -157,7 +157,7 @@ object Engine {
         } catch (e: Throwable) {
             android.util.Log.e("Fone", "vosk", e)
         }
-        // um motor continua servindo se o outro falhar
+        // one engine keeps working if the other fails
         val ram = ActivityManager.MemoryInfo().also { ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.totalMem
         if (ram >= LEAST_RAM || vosk == null) try {
             asr = Whisper.whisper(ctx.assets)
@@ -172,22 +172,22 @@ object Engine {
         }
     }
 
-    /** Escolhe o modo do Whisper pela velocidade medida; a folga entre os limites evita ficar alternando. */
+    /** Picks Whisper's mode from the measured speed; the gap between limits avoids flip-flopping. */
     fun updateSpeed() {
         val saving = ctx.getSystemService(PowerManager::class.java).isPowerSaveMode
         slow = saving || Whisper.cost > if (slow) SLOW * 0.7f else SLOW
     }
 
-    // ---- ajustes ----
+    // ---- settings ----
     private fun saveWords(list: List<Keyword>) {
         words = list
         wordsVersion++
         prefs.edit().putString("words", list.joinToString("\n") { (if (it.on) "1|" else "0|") + it.text }).apply()
-        // ligou uma palavra com a música já tocando: começa a ouvir
+        // a word was turned on while music is already playing: start listening
         if (armed && !listening && list.any { it.on }) ListenService.arm(ctx)
     }
 
-    /** Salva a palavra e devolve nulo, ou devolve o motivo de não poder usá-la. */
+    /** Saves the word and returns null, or returns why it cannot be used. */
     fun putWord(old: String?, new: String): String? {
         val t = new.lowercase().filter { it.isLetter() || it == ' ' }.trim().replace(Regex(" +"), " ")
         if (t.isEmpty()) return "Type a word"
@@ -243,13 +243,13 @@ object Engine {
             it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_HEARING_AID
     }
 
-    /** Há som saindo pelo alto-falante do celular, que o microfone também ouviria. */
+    /** Sound is coming out of the phone's speaker, which the microphone would also hear. */
     fun speakerPlaying() = audio.isMusicActive && !headphonesConnected()
 
     fun volumePercent() = audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 /
         audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
 
-    // ---- chamado ----
+    // ---- call ----
     private var focus: AudioFocusRequest? = null
     private var endAt = 0L
     private var hardEnd = 0L
@@ -263,7 +263,7 @@ object Engine {
         main.post { startCall(word) }
     }
 
-    /** Ainda há conversa: adia a volta da música, até 2 minutos no total. */
+    /** People are still talking: delays the return of the music, up to 2 minutes in total. */
     fun speechHeard() {
         main.post {
             if (calledBy != null) endAt = minOf(SystemClock.elapsedRealtime() + holdSeconds * 1000L, hardEnd)
@@ -294,7 +294,7 @@ object Engine {
         if (vibrate) ctx.getSystemService(Vibrator::class.java)
             ?.vibrate(
                 VibrationEffect.createOneShot(250, VibrationEffect.DEFAULT_AMPLITUDE),
-                // como alarme, vibra também no silencioso e com a economia de bateria ligada
+                // as an alarm, it also vibrates in silent mode and with battery saver on
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
             )
         main.removeCallbacks(tick)
@@ -309,14 +309,14 @@ object Engine {
         restoreVolume()
     }
 
-    /** O Android guarda um volume por saída; o app também, e só restaura o da saída em uso. */
+    /** Android keeps one volume per output; so does the app, and it only restores the one in use. */
     private fun output() = if (headphonesConnected()) "Fone" else "Celular"
 
     private fun restoreVolume() {
         val out = output()
         val saved = prefs.getInt("savedVol$out", -1)
         if (saved < 0) return
-        // se a pessoa mexeu no volume durante o chamado, respeita a escolha dela
+        // if the user changed the volume during the call, keep their choice
         if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == prefs.getInt("lowVol$out", -1))
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, saved, 0)
         prefs.edit().remove("savedVol$out").remove("lowVol$out").apply()

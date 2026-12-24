@@ -17,38 +17,38 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * Segunda opinião: ouve as palavras-chave com o Whisper (OpenAI), rodando offline no celular.
- * Acerta mais que o [Spotter] em fala próxima e normal; de longe, o [Spotter] é melhor. O app usa os dois.
+ * Second opinion: listens for the keywords with Whisper (OpenAI), running offline on the phone.
+ * More accurate than [Spotter] on nearby, normal speech; from afar, [Spotter] is better. The app uses both.
  *
- * 1. O detector de fala (Silero) separa os trechos em que alguém fala.
- * 2. O Whisper transcreve cada trecho em português.
- * 3. Se o texto tiver algo parecido com uma palavra-chave, é um chamado.
+ * 1. The speech detector (Silero) isolates the segments where someone speaks.
+ * 2. Whisper transcribes each segment in Portuguese.
+ * 3. If the text contains something close to a keyword, it is a call.
  *
- * Em falas longas o trecho é transcrito a cada segundo, sem esperar a pessoa parar. Em celular lento, com menos
- * frequência; ou nunca, se [onDemand]: aí ele só confere o que o [Spotter] suspeitou e não teve certeza.
- * O áudio nunca é gravado: cada trecho é descartado depois de transcrito.
+ * In long speech the segment is transcribed every second, without waiting for the person to stop. On a slow phone, less
+ * often; or never, if [onDemand]: then it only checks what [Spotter] suspected but was unsure about.
+ * Audio is never recorded: each segment is discarded once transcribed.
  */
 class Whisper(
     assets: AssetManager?,
-    /** Nulo em celular com pouca memória: só avisa quando há fala. */
+    /** Null on phones with little memory: then it only reports whether there is speech. */
     private val asr: OfflineRecognizer?,
     private val words: () -> List<String>,
-    /** Cada transcrição: o texto e a palavra-chave encontrada nele (ou nulo). Chamado na thread do Whisper. */
+    /** Each transcription: the text and the keyword found in it (or null). Called on the Whisper thread. */
     private val onText: (text: String, word: String?) -> Unit,
     private val sync: Boolean = false,
 ) : AutoCloseable {
     companion object {
         const val RATE = 16000
-        const val SIMILAR = 0.72f      // semelhança mínima com a palavra-chave
-        const val SHORT = 3                    // até este tamanho ("oi", "zé"): só a mesma grafia, sem contar acentos
-        private const val EXACT = 4            // até este tamanho: uma letra de diferença já é outra palavra
-        const val MEDIUM = 5           // até este tamanho: outra palavra que existe no português não conta
-        private const val TAIL = 200           // silêncio no fim, em quadros: o padrão (1000) custa 50% mais e acerta o mesmo
-        private const val EARLY = RATE         // transcreve a fala em andamento a cada 1 s
-        private const val STALE = 6000L        // ms: um chamado descoberto depois disso já não interessa
-        private const val LONGEST = RATE * 6   // a checagem antecipada olha no máximo os últimos 6 s
+        const val SIMILAR = 0.72f      // minimum similarity to the keyword
+        const val SHORT = 3                    // up to this length ("oi", "zé"): same spelling only, ignoring accents
+        private const val EXACT = 4            // up to this length: one different letter is already another word
+        const val MEDIUM = 5           // up to this length: a different word that exists in Portuguese does not count
+        private const val TAIL = 200           // trailing silence, in frames: the default (1000) costs 50% more and is no more accurate
+        private const val EARLY = RATE         // transcribes ongoing speech every 1 s
+        private const val STALE = 6000L        // ms: a call found later than this no longer matters
+        private const val LONGEST = RATE * 6   // the early check looks at the last 6 s at most
 
-        /** Quanto demora uma transcrição neste celular, em ms (média móvel); 0 = ainda não medido. */
+        /** How long a transcription takes on this phone, in ms (moving average); 0 = not measured yet. */
         @Volatile var cost = 0f
             private set
 
@@ -66,17 +66,17 @@ class Whisper(
             }
         }
 
-        /** Mede a velocidade do celular com um segundo de ruído baixo. A primeira vez só aquece o modelo. */
+        /** Measures phone speed with one second of low noise. The first run only warms up the model. */
         fun measure(asr: OfflineRecognizer) {
             val r = java.util.Random(1)
             val noise = FloatArray(RATE) { (r.nextGaussian() * 0.01).toFloat() }
             transcribe(asr, noise)
             cost = 0f
             transcribe(asr, noise)
-            Log.i("Fone", "whisper leva ${cost.toInt()} ms por trecho")
+            Log.i("Fone", "whisper takes ${cost.toInt()} ms per segment")
         }
 
-        /** Modelo em assets/whisper. Padrão base: roda bem em celulares de entrada (Poco C65); small só se for colocado lá. */
+        /** Model in assets/whisper. Default is base: runs well on entry-level phones (Poco C65); small only if placed there. */
         fun size(assets: AssetManager?): String {
             val have = assets?.list("whisper").orEmpty()
             return listOf("small", "base").firstOrNull { "$it-encoder.int8.onnx" in have } ?: "base"
@@ -99,12 +99,12 @@ class Whisper(
             ),
         )
 
-        /** O português que o app conhece; sem ele, [likeness] só deixa de descartar palavras parecidas que existem. */
+        /** The Portuguese the app knows; without it, [likeness] just stops rejecting similar words that exist. */
         @Volatile var lexicon: Lexicon? = null
 
         /**
-         * Maior semelhança entre a palavra-chave e qualquer trecho do texto (1 = idêntico), pela grafia e pelo som.
-         * Quanto mais curta a palavra, menos diferença se aceita: "saio" não é "Caio", "pedra" não é "Pedro".
+         * Highest similarity between the keyword and any part of the text (1 = identical), by spelling and by sound.
+         * The shorter the word, the less difference is accepted: "saio" is not "Caio", "pedra" is not "Pedro".
          */
         fun likeness(word: String, text: String): Float {
             val sw = squash(word).replace(" ", "")
@@ -130,7 +130,7 @@ class Whisper(
             return best
         }
 
-        /** Minúsculas, sem acentos nem pontuação e sem letras repetidas. */
+        /** Lowercase, without accents, punctuation or repeated letters. */
         internal fun squash(s: String): String {
             val plain = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)
                 .filter { it.isLetter() && it.code < 128 || it == ' ' }
@@ -150,7 +150,7 @@ class Whisper(
             return prev[b.length]
         }
 
-        // frases que o Whisper inventa em silêncio ou ruído
+        // phrases Whisper makes up in silence or noise
         private val GHOSTS = listOf("legenda", "inscrev", "obrigado por assistir", "amara.org", "transcri")
     }
 
@@ -173,24 +173,24 @@ class Whisper(
     private val jobs = LinkedBlockingDeque<Job>()
     @Volatile private var closed = false
 
-    // fala em andamento, para a checagem antecipada
+    // ongoing speech, for the early check
     private val current = FloatArray(LONGEST)
     private var currentLen = 0
     private var sinceEarly = 0
     private var segment = 0
-    @Volatile private var calledIn = -1   // trecho em que já houve chamado, para não repetir
+    @Volatile private var calledIn = -1   // segment that already triggered a call, to avoid repeating it
 
-    // por último: a thread usa tudo o que está acima
+    // last: the thread uses everything above
     private val worker = if (sync || asr == null) null else thread(name = "whisper") { work() }
 
-    /** Só transcreve o que vier por [check]. */
+    /** Only transcribes what comes through [check]. */
     var onDemand = false
 
-    /** Alguém está falando agora. */
+    /** Someone is speaking right now. */
     var speech = false
         private set
 
-    /** Com [transcribe] falso, só acompanha se há fala. */
+    /** With [transcribe] false, it only tracks whether there is speech. */
     fun process(buf: ShortArray, n: Int, transcribe: Boolean = true) {
         val work = transcribe && !onDemand && asr != null
         if (!work) jobs.removeIf { it.suspect == null || !transcribe }
@@ -206,7 +206,7 @@ class Whisper(
             System.arraycopy(f, 0, current, currentLen, n)
             currentLen += n
             sinceEarly += n
-            // no máximo metade do tempo transcrevendo a fala em andamento
+            // spends at most half the time transcribing ongoing speech
             if (sinceEarly >= max(EARLY, (cost * 2 * RATE / 1000).toInt()) && currentLen >= EARLY && jobs.isEmpty()) {
                 sinceEarly = 0
                 submit(Job(current.copyOf(currentLen), true, segment))
@@ -221,14 +221,14 @@ class Whisper(
         }
     }
 
-    /** Confere [pcm], onde o [Spotter] suspeitou de [word] sem ter certeza. Passa na frente da fila. */
+    /** Checks [pcm], where [Spotter] suspected [word] but was unsure. Jumps the queue. */
     fun check(word: String, pcm: ShortArray) {
         if (asr == null) return
         val j = Job(FloatArray(pcm.size) { pcm[it] / 32768f }, false, -1, word)
         if (sync) handle(j) else jobs.offerFirst(j)
     }
 
-    /** Fim do áudio (testes): transcreve o que restou. */
+    /** End of audio (tests): transcribes what is left. */
     fun flush() {
         vad.flush()
         while (!vad.empty()) {
@@ -240,7 +240,7 @@ class Whisper(
 
     private fun submit(j: Job) {
         if (sync) { handle(j); return }
-        // celular sobrecarregado: descarta o mais antigo
+        // overloaded phone: drop the oldest
         while (jobs.size >= 3) jobs.remove(jobs.firstOrNull { it.suspect == null } ?: jobs.peekFirst() ?: break)
         jobs.offer(j)
     }
@@ -259,14 +259,14 @@ class Whisper(
         if (closed || text.isEmpty() || GHOSTS.any { text.lowercase().contains(it) }) return
         if (j.suspect != null) {
             val ok = likeness(j.suspect, text) >= SIMILAR
-            Log.i("Fone", "whisper conferiu a suspeita em ${SystemClock.elapsedRealtime() - t0} ms, chamado=$ok")
+            Log.i("Fone", "whisper checked the suspicion in ${SystemClock.elapsedRealtime() - t0} ms, called=$ok")
             if (ok) onText(text, j.suspect)
             return
         }
         val word = words().firstOrNull { likeness(it, text) >= SIMILAR }
-        Log.i("Fone", "whisper ${j.samples.size * 1000 / RATE} ms de fala em ${SystemClock.elapsedRealtime() - t0} ms, chamado=${word != null}")
+        Log.i("Fone", "whisper ${j.samples.size * 1000 / RATE} ms of speech in ${SystemClock.elapsedRealtime() - t0} ms, called=${word != null}")
         if (j.early) {
-            // checagem antecipada: só interessa se achou a palavra
+            // early check: only matters if the word was found
             if (word != null && calledIn != j.segment) {
                 calledIn = j.segment
                 onText(text, word)
@@ -283,7 +283,7 @@ class Whisper(
         vad.release()
     }
 
-    /** Filtro de graves + ganho automático: sobe vozes distantes sem distorcer as próximas. */
+    /** Low cut + automatic gain: raises distant voices without distorting nearby ones. */
     private class Gain {
         private var level = 0.012f
         private var last = 1f
@@ -294,7 +294,7 @@ class Whisper(
             var sum = 0.0
             for (i in 0 until n) {
                 val x = src[i] / 32768f
-                y1 = 0.96f * (y1 + x - x1) // corta abaixo de ~100 Hz
+                y1 = 0.96f * (y1 + x - x1) // cuts below ~100 Hz
                 x1 = x
                 dst[i] = y1
                 sum += y1 * y1

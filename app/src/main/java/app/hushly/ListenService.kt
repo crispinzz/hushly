@@ -30,11 +30,11 @@ import kotlin.concurrent.thread
 import kotlin.math.sqrt
 
 /**
- * Fica de prontidão e só ouve o microfone enquanto toca música. O áudio nunca é gravado nem enviado.
+ * Stays on standby and only listens to the microphone while music plays. Audio is never recorded or sent anywhere.
  *
- * De prontidão, o microfone fica fechado e nada roda: o Android avisa quando algo começa a tocar.
- * O serviço precisa continuar em primeiro plano, porque o Android não deixa abrir o microfone a partir do zero
- * com o app fechado.
+ * On standby the microphone is closed and nothing runs: Android tells us when something starts playing.
+ * The service must stay in the foreground, because Android does not allow opening the microphone from scratch
+ * while the app is closed.
  */
 class ListenService : Service() {
     companion object {
@@ -45,27 +45,27 @@ class ListenService : Service() {
         private const val OFF = "off"
         private const val ID = 1
         private const val ID_BOOT = 2
-        private const val SILENCE = 15_000L // sem música por este tempo, fecha o microfone
-        private const val MANUAL = 60_000L  // ligado à mão, espera a música por este tempo
-        private const val NEW_SESSION = 10_000L // pausa que separa uma música da "próxima vez"
+        private const val SILENCE = 15_000L // no music for this long closes the microphone
+        private const val MANUAL = 60_000L  // when started by hand, waits this long for music
+        private const val NEW_SESSION = 10_000L // gap that separates one song from the "next time"
 
         private fun intent(c: Context, action: String) = Intent(c, ListenService::class.java).setAction(action)
 
-        /** De prontidão: ouve sozinho quando tocar música. */
+        /** Standby: listens by itself when music plays. */
         fun arm(c: Context) { c.startForegroundService(intent(c, ARM)) }
-        /** Ouve já, mesmo sem música. */
+        /** Listens now, even without music. */
         fun listenNow(c: Context) { c.startForegroundService(intent(c, NOW)) }
-        /** Fecha o microfone até a próxima vez que tocar música. */
+        /** Closes the microphone until the next time music plays. */
         fun pause(c: Context) { c.startService(intent(c, PAUSE)) }
-        /** Desliga tudo, inclusive a prontidão. */
+        /** Turns everything off, standby included. */
         fun off(c: Context) { c.startService(intent(c, OFF)) }
 
         private fun builder(c: Context, loud: Boolean): Notification.Builder {
             val nm = c.getSystemService(NotificationManager::class.java)
-            nm.deleteNotificationChannel("listen") // canal antigo: a importância de um canal criado não muda
+            nm.deleteNotificationChannel("listen") // old channel: the importance of an existing channel cannot change
             nm.createNotificationChannel(
                 NotificationChannel("active", "Listening", NotificationManager.IMPORTANCE_HIGH).apply {
-                    setSound(null, null) // aparece na tela sem interromper a música
+                    setSound(null, null) // shows on screen without interrupting the music
                     enableVibration(false)
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 }
@@ -77,7 +77,7 @@ class ListenService : Service() {
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
         }
 
-        /** Depois de reiniciar o celular o Android exige um toque da pessoa para liberar o microfone. */
+        /** After a restart, Android requires a tap from the user to release the microphone. */
         fun askAfterBoot(c: Context) {
             val go = PendingIntent.getForegroundService(c, 5, intent(c, ARM), PendingIntent.FLAG_IMMUTABLE)
             c.getSystemService(NotificationManager::class.java).notify(
@@ -91,13 +91,13 @@ class ListenService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var audio: AudioManager
 
-    /** O microfone deve estar aberto. A thread de escuta termina quando isto fica falso. */
+    /** The microphone should be open. The listening thread ends when this becomes false. */
     @Volatile private var wanted = false
     @Volatile private var manualUntil = 0L
     private var worker: Thread? = null
     private var destroyed = false
 
-    // "Stop" vale até a música parar e voltar a tocar
+    // "Stop" lasts until the music stops and plays again
     private var skip = false
     private var quietAt = 0L
 
@@ -114,7 +114,7 @@ class ListenService : Service() {
             }
             if (quietAt != 0L && now - quietAt >= NEW_SESSION) skip = false
             quietAt = 0L
-            // espera um pouco: ignora sons curtos e dá tempo de o som começar de fato
+            // waits a little: ignores short sounds and lets playback really start
             main.removeCallbacks(review)
             main.postDelayed(review, 700)
             main.postDelayed(review, 3000)
@@ -152,7 +152,7 @@ class ListenService : Service() {
             else startForeground(ID, notification())
         } catch (e: Exception) {
             Log.e("Fone", "foreground", e)
-            // o Android matou o serviço e tentou religar com o app fechado: só um toque da pessoa libera o microfone
+            // Android killed the service and tried to restart it with the app closed: only a tap releases the microphone
             if (intent == null) askAfterBoot(this) else Engine.say("Could not start listening")
             stopSelf()
             return START_NOT_STICKY
@@ -173,7 +173,7 @@ class ListenService : Service() {
     }
 
     private fun pauseListening() {
-        // no modo pausar, a música está parada pelo próprio app e volta agora
+        // in pause mode, the app itself paused the music and it resumes now
         skip = audio.isMusicActive || Engine.calledBy != null
         quietAt = if (audio.isMusicActive) 0L else SystemClock.elapsedRealtime()
         manualUntil = 0
@@ -183,7 +183,7 @@ class ListenService : Service() {
         Engine.say(if (skip) "Back next time music plays" else "Microphone off")
     }
 
-    /** Atualiza o botão do app e a notificação. */
+    /** Updates the app's button and the notification. */
     private fun show(on: Boolean) {
         if (destroyed || Engine.listening == on) return
         Engine.listening = on
@@ -198,7 +198,7 @@ class ListenService : Service() {
     private fun open() {
         wanted = true
         show(true)
-        if (worker != null) return // a escuta anterior ainda não terminou: ela segue, ou recomeça em closed()
+        if (worker != null) return // the previous session has not ended yet: it carries on, or restarts in closed()
         worker = thread(name = "listen") {
             val wake = getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fone:listen").also { it.acquire() }
@@ -213,7 +213,7 @@ class ListenService : Service() {
             } finally {
                 wake.release()
             }
-            Log.i("Fone", "microfone fechado")
+            Log.i("Fone", "microphone closed")
             main.post { closed(idle || failed, failed) }
         }
     }
@@ -222,9 +222,9 @@ class ListenService : Service() {
         worker = null
         if (destroyed) return
         if (ended) wanted = false
-        if (wanted) return open() // religado enquanto fechava
+        if (wanted) return open() // turned back on while closing
         show(false)
-        if (!failed) startIfPlaying() // a música pode ter voltado enquanto fechava
+        if (!failed) startIfPlaying() // music may have resumed while closing
     }
 
     override fun onDestroy() {
@@ -232,7 +232,7 @@ class ListenService : Service() {
         wanted = false
         audio.unregisterAudioPlaybackCallback(playback)
         main.removeCallbacksAndMessages(null)
-        worker?.join(200) // só para o microfone fechar logo; o resto termina sozinho
+        worker?.join(200) // just so the microphone closes promptly; the rest ends by itself
         Engine.armed = false
         Engine.listening = false
         Engine.level = 0f
@@ -258,23 +258,23 @@ class ListenService : Service() {
         return b.addAction(action(3, "Turn off", OFF)).build()
     }
 
-    /** Alguma palavra ligada não existe para o Vosk. */
+    /** Some active word does not exist for Vosk. */
     private var unknown = false
     private var doubt: (String, ShortArray) -> Unit = { _, _ -> }
 
     private fun active() = Engine.words.filter { it.on }.map { it.text }
 
-    /** Segunda opinião, com o Whisper. Também alimenta a tela "Ao redor"; nada é guardado. */
+    /** Second opinion, with Whisper. Also feeds the "Around you" screen; nothing is stored. */
     private fun newWhisper(): Whisper? {
         if (!Engine.loaded) return null
         return Whisper(assets, Engine.asr, ::active, onText = { text, word ->
-            // o Whisper pode terminar uma frase depois de a escuta ser desligada
+            // Whisper may finish a phrase after listening was turned off
             if (word != null && wanted) Engine.trigger(word)
             if (Engine.watching) Engine.hear(text, if (word != null) Heard.CALLED else Heard.SPEECH)
         })
     }
 
-    /** Ouve de longe, com o Vosk. */
+    /** Hears from afar, with Vosk. */
     private fun newSpotter(): Spotter? {
         val model = Engine.vosk ?: return null
         val spellings = Engine.lexicon?.spellings(active()) ?: return null
@@ -285,15 +285,15 @@ class ListenService : Service() {
     }
 
     /**
-     * O microfone, já gravando. Com [echo], o Android subtrai o que sai do alto-falante, para a letra da
-     * música não passar por alguém falando. Sem ele o som vem cru, que é melhor para ouvir de longe.
+     * The microphone, already capturing. With [echo], Android subtracts what comes out of the speaker, so that lyrics
+     * are not mistaken for someone speaking. Without it the sound is raw, which is better for hearing from afar.
      */
     private inner class Mic(val echo: Boolean) : AutoCloseable {
         @SuppressLint("MissingPermission")
         val rec = AudioRecord(
             if (echo) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION,
             RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
-            maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), RATE * 2 * 8) // 8 s: em celular lento, conferir uma suspeita demora
+            maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), RATE * 2 * 8) // 8 s: on a slow phone, checking a suspicion takes time
         )
         private var canceler: AcousticEchoCanceler? = null
         private var agc: AutomaticGainControl? = null
@@ -305,11 +305,11 @@ class ListenService : Service() {
                 if (echo && AcousticEchoCanceler.isAvailable()) canceler = try {
                     AcousticEchoCanceler.create(rec.audioSessionId)?.also { it.enabled = true }
                 } catch (e: RuntimeException) {
-                    Log.w("Fone", "eco", e)
+                    Log.w("Fone", "echo", e)
                     null
                 }
                 if (echo) {
-                    // o ganho automático do sistema aumentaria a sobra da música
+                    // the system's automatic gain would amplify the music residue
                     if (AutomaticGainControl.isAvailable()) agc = try {
                         AutomaticGainControl.create(rec.audioSessionId)?.also { it.enabled = false }
                     } catch (e: RuntimeException) {
@@ -317,19 +317,19 @@ class ListenService : Service() {
                     }
                     gate = EchoGate()
                 }
-                // microfone do próprio celular: usar o do fone derrubaria a qualidade da música
+                // the phone's own microphone: using the headset's would ruin music quality
                 getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_INPUTS)
                     .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }?.let { rec.preferredDevice = it }
                 rec.startRecording()
                 check(rec.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "startRecording" }
-                Log.i("Fone", "microfone eco=$echo cancelador=${canceler?.enabled}")
+                Log.i("Fone", "microphone echo=$echo canceller=${canceler?.enabled}")
             } catch (e: Throwable) {
                 close()
                 throw e
             }
         }
 
-        /** Tira de [buf] o que for só música do alto-falante. */
+        /** Removes from [buf] whatever is only music from the speaker. */
         fun clean(buf: ShortArray, n: Int) { gate?.process(buf, n) }
 
         override fun close() {
@@ -340,7 +340,7 @@ class ListenService : Service() {
         }
     }
 
-    /** Ouve até alguém desligar (falso) ou a música acabar (verdadeiro). */
+    /** Listens until someone turns it off (false) or the music ends (true). */
     private fun listen(): Boolean {
         var headphones = Engine.headphonesConnected()
         var spokeAt = 0L
@@ -361,7 +361,7 @@ class ListenService : Service() {
                 val now = SystemClock.elapsedRealtime()
                 if (now >= checkAt) {
                     checkAt = now + 500
-                    // durante um chamado a música pode estar pausada pelo próprio app
+                    // during a call the music may have been paused by the app itself
                     if (audio.isMusicActive || Engine.calledBy != null || (Engine.watching && Engine.visible)) neededAt = now
                     if (now - neededAt > SILENCE && now > manualUntil) return true
                     headphones = Engine.headphonesConnected()
@@ -369,7 +369,7 @@ class ListenService : Service() {
                     Engine.updateSpeed()
                     val playing = Engine.speakerPlaying()
                     if (playing) playedAt = now
-                    // só volta ao som cru após 5 s sem música, para não ficar alternando entre faixas
+                    // only returns to raw sound after 5 s without music, to avoid switching between tracks
                     if (playing != mic.echo && (playing || now - playedAt > 5000)) {
                         mic.close()
                         mic = Mic(playing)
@@ -404,7 +404,7 @@ class ListenService : Service() {
                 }
                 val wh = whisper ?: newWhisper().also { whisper = it }
                 val watching = Engine.watching && Engine.visible
-                // durante um chamado basta saber se ainda há conversa
+                // during a call it is enough to know whether people are still talking
                 val searching = Engine.calledBy == null
                 if (searching && !searched) spotter?.reset()
                 searched = searching
@@ -412,7 +412,7 @@ class ListenService : Service() {
                     Engine.trigger(it)
                     if (watching) Engine.hear(it, Heard.CALLED)
                 }
-                // o Whisper ouve tudo se o celular aguentar ou se o Vosk não conhecer alguma palavra
+                // Whisper hears everything if the phone can handle it or if Vosk does not know some word
                 wh?.onDemand = Engine.slow && !watching && !unknown && spotter != null
                 wh?.process(buf, n, searching || watching)
                 val talking = wh?.speech == true

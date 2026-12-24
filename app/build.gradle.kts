@@ -16,18 +16,18 @@ android {
     }
     buildTypes {
         debug { ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") } }
-        // a versão para o celular: a de depuração deixa a tela bem mais lenta
+        // the build for real phones: the debug one makes the UI much slower
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // mesma chave da versão de depuração, para instalar por cima sem perder os ajustes
+            // same key as the debug build, to install over it without losing settings
             signingConfig = signingConfigs.getByName("debug")
-            // -Pemulador inclui o processador do emulador, para testar esta mesma versão nele
-            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + if (project.hasProperty("emulador")) listOf("x86_64") else emptyList() }
+            // -Pemulator adds the emulator's CPU, to test this same build on it
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + if (project.hasProperty("emulator")) listOf("x86_64") else emptyList() }
         }
     }
-    // o app só usa a ponte JNI do sherpa-onnx
+    // the app only uses sherpa-onnx's JNI bridge
     packaging { jniLibs { excludes += listOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so") } }
     buildFeatures { compose = true }
     androidResources { noCompress += "onnx" }

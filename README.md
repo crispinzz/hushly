@@ -106,7 +106,7 @@ The speech models are not stored in Git, because some files exceed GitHub's 100 
 
 ```bash
 ./gradlew assembleRelease             # optimized build for your phone
-./gradlew assembleRelease -Pemulador  # also runs on the x86_64 emulator
+./gradlew assembleRelease -Pemulator  # also runs on the x86_64 emulator
 ```
 
 Requires JDK 17+ and Android SDK 36. Minimum supported Android version: 8.0 (API 26).
