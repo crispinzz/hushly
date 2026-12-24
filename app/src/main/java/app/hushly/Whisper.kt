@@ -42,6 +42,7 @@ class Whisper(
         private const val EXACT = 4            // até este tamanho: uma letra de diferença já é outra palavra
         const val MEDIUM = 5           // até este tamanho: outra palavra que existe no português não conta
         private const val EARLY = RATE         // transcreve a fala em andamento a cada 1 s
+        private const val STALE = 6000L        // ms: um chamado descoberto depois disso já não interessa
         private const val LONGEST = RATE * 6   // a checagem antecipada olha no máximo os últimos 6 s
 
         /** Quanto demora uma transcrição neste celular, em ms (média móvel); 0 = ainda não medido. */
@@ -149,7 +150,9 @@ class Whisper(
         private val GHOSTS = listOf("legenda", "inscrev", "obrigado por assistir", "amara.org", "transcri")
     }
 
-    private class Job(val samples: FloatArray, val early: Boolean, val segment: Int, val suspect: String? = null)
+    private class Job(val samples: FloatArray, val early: Boolean, val segment: Int, val suspect: String? = null) {
+        val at = SystemClock.elapsedRealtime()
+    }
 
     private val vad = Vad(
         assets,
@@ -232,7 +235,7 @@ class Whisper(
     private fun work() {
         while (!closed) {
             val j = try { jobs.take() } catch (e: InterruptedException) { break }
-            if (j.samples.isEmpty()) continue
+            if (j.samples.isEmpty() || SystemClock.elapsedRealtime() - j.at > STALE) continue
             try { handle(j) } catch (e: Throwable) { Log.e("Fone", "whisper", e) }
         }
     }
@@ -240,7 +243,7 @@ class Whisper(
     private fun handle(j: Job) {
         val t0 = SystemClock.elapsedRealtime()
         val text = transcribe(asr, j.samples)
-        if (text.isEmpty() || GHOSTS.any { text.lowercase().contains(it) }) return
+        if (closed || text.isEmpty() || GHOSTS.any { text.lowercase().contains(it) }) return
         if (j.suspect != null) {
             val ok = likeness(j.suspect, text) >= SIMILAR
             Log.i("Fone", "whisper conferiu a suspeita em ${SystemClock.elapsedRealtime() - t0} ms, chamado=$ok")
