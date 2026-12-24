@@ -63,4 +63,11 @@ Boa parte dos negativos foi feita para confundir; no dia a dia a taxa deve ser o
 **Modelo:** o app usa o Whisper base original. A primeira rodada de treino inventava nomes em frases com ruído,
 e a segunda, com a separação corrigida, foi interrompida antes da época 1. Não há modelo treinado aprovado.
 
-**Pendente:** calibrar `HOLD`.
+**Sensibilidade do gatilho** (`HOLD`, blocos seguidos para virar suspeita), com a mesma regra de confirmação:
+
+| `HOLD` | Nomes (ajuste) | Curtas (ajuste) | Falsos (ajuste) | Acertos (teste) | Falsos (teste) | Conferências por minuto (ajuste) |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| 3 (mantido) | 185/262 | 28/36 | 15 | 45/50 | 0 | 6,6 |
+| 2 | 187/262 | 29/36 | 13 | 45/50 | 0 | 10,1 |
+
+A diferença cabe no acaso e custa 50% mais conferências, cada uma de 0,9 a 2,8 s num emulador de 2 núcleos.
