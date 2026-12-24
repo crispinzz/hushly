@@ -18,6 +18,9 @@ import kotlin.math.sqrt
  * 3. O vocabulário completo reouve os últimos 2,4 s e confirma. Se ele não ouvir a palavra, o trecho vai para
  *    [onDoubt], para o [Whisper] desempatar.
  *
+ * No silêncio nada disso roda, para poupar bateria: o reconhecedor só recebe o som que se destaca do fundo, a partir
+ * de um pouco antes dele.
+ *
  * Os parâmetros foram escolhidos medindo com androidTest/Bench. Usar em uma única thread.
  * Já testado sem ganho: encurtar vogais esticadas, engrossar vozes finas e esperar o fim da palavra.
  *
@@ -34,6 +37,9 @@ class Spotter(
         private const val TAIL = 6          // blocos de espera, para ouvir o fim da palavra
         private const val COOLDOWN = 12     // blocos até aceitar nova suspeita
         private const val OPTIONS = 10      // hipóteses do vocabulário completo consideradas
+        private const val STANDS_OUT = 1.3f // quanto o som precisa superar o fundo para ligar o reconhecedor
+        private const val BEFORE = 25       // blocos anteriores que ele também recebe
+        private const val AFTER = 75        // blocos até desligar depois do último destaque
     }
 
     private val spotter = Recognizer(model, RATE.toFloat(), JSONArray(alias.keys.toList() + "[unk]").toString())
@@ -45,10 +51,8 @@ class Spotter(
     private var suspect: String? = null
     private var wait = 0
     private var floor = 1000f
-
-    /** Há fala no momento, seja ou não a palavra-chave. */
-    var speech = false
-        private set
+    private val before = ArrayDeque<ShortArray>()
+    private var open = 0
 
     /** Devolve a palavra detectada neste bloco (40 ms), ou nulo. */
     fun process(buf: ShortArray, n: Int): String? {
@@ -58,19 +62,16 @@ class Spotter(
         System.arraycopy(recent, n, recent, 0, recent.size - n)
         System.arraycopy(loud, 0, recent, recent.size - n, n)
 
-        val final = spotter.acceptWaveForm(loud, n)
-        val text = if (final) JSONObject(spotter.result).optString("text") else JSONObject(spotter.partialResult).optString("partial")
-        // o ganho também amplifica o ruído: só conta como fala o que se destaca do fundo
-        speech = text.isNotBlank() && rms > floor * 2.5f
-        val word = alias.entries.firstOrNull { " $text ".contains(" ${it.key} ") }?.value
-        hits = if (word != null) hits + 1 else 0
-
-        if (wait > -COOLDOWN) wait--
-        if (word != null && (hits >= HOLD || final) && suspect == null && wait <= -COOLDOWN) {
-            suspect = word
-            wait = TAIL
+        if (rms > floor * STANDS_OUT) open = AFTER
+        if (open == 0) {
+            before.addLast(loud.copyOf(n))
+            if (before.size > BEFORE) before.removeFirst()
+            if (wait > -COOLDOWN) wait--
+            return null
         }
-        if (final) hits = 0
+        open--
+        while (before.isNotEmpty()) before.removeFirst().let { hear(it, it.size) }
+        hear(loud, n)
         val s = suspect
         if (s == null || wait > 0) return null
         suspect = null
@@ -84,6 +85,19 @@ class Spotter(
         spotter.reset()
         hits = 0
         return s
+    }
+
+    private fun hear(pcm: ShortArray, n: Int) {
+        val final = spotter.acceptWaveForm(pcm, n)
+        val text = if (final) JSONObject(spotter.result).optString("text") else JSONObject(spotter.partialResult).optString("partial")
+        val word = if (text.isBlank()) null else alias.entries.firstOrNull { " $text ".contains(" ${it.key} ") }?.value
+        hits = if (word != null) hits + 1 else 0
+        if (wait > -COOLDOWN) wait--
+        if (word != null && (hits >= HOLD || final) && suspect == null && wait <= -COOLDOWN) {
+            suspect = word
+            wait = TAIL
+        }
+        if (final) hits = 0
     }
 
     /** O vocabulário completo também ouviu a palavra? Palavras curtas cabem dentro de outras: têm de ser a melhor hipótese. */

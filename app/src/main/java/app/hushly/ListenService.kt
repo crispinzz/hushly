@@ -393,7 +393,7 @@ class ListenService : Service() {
                     if (Engine.watching) Engine.hear(it, Heard.CALLED)
                 }
                 wh?.process(buf, n)
-                val talking = wh?.speech == true || sp?.speech == true
+                val talking = wh?.speech == true
                 if (talking && Engine.calledBy != null) Engine.speechHeard()
                 Engine.hearPartial(if (Engine.watching && talking) "…" else "")
             }
