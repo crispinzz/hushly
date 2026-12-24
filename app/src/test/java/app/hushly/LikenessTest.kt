@@ -55,17 +55,20 @@ class LikenessTest {
         for (l in linhas) {
             val p = l.split("\t")
             if (p[0] == "L") assertEquals(l, p[3].toFloat(), Whisper.likeness(p[1], p[2]), 0.0001f)
-            else assertEquals(l, p[2].split("|"), Phonetic.spellings(p[1]))
+            else assertEquals(l, p[2].split("|").filter { it.isNotEmpty() }, lexicon.spellings(listOf(p[1]))[p[1]])
         }
     }
 }
 
 class SpellingsTest {
-    @Test fun variantesSoamIgual() {
-        val v = Phonetic.spellings("Felipe")
-        println(v)
-        assertTrue("felipe" in v && "filipe" in v)
-        assertTrue(Phonetic.spellings("oi") == listOf("oi"))
-        println(Phonetic.spellings("Thaís")); println(Phonetic.spellings("Rafael"))
+    /** O Vosk é surdo para grafias fora do vocabulário dele. */
+    @Test fun soGrafiasQueOVoskConhece() {
+        val v = lexicon.spellings(listOf("Felipe", "joao", "mae", "oi", "Kauã", "ana clara"))
+        assertEquals(listOf("felipe", "filipe"), v["Felipe"])
+        assertEquals(listOf("joão"), v["joao"])
+        assertEquals(listOf("mãe"), v["mae"])
+        assertEquals(listOf("oi"), v["oi"])
+        assertEquals(emptyList<String>(), v["Kauã"])
+        assertEquals("ana clara", v["ana clara"]!!.first())
     }
 }

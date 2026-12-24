@@ -266,29 +266,36 @@ class SGain:
         return np.clip(hp * g, -32767, 32767).astype(np.int16), rms
 
 
-def spellings(word, limit=12):
-    base = word.lower().strip()
-    plain = "".join(c for c in unicodedata.normalize("NFD", base) if ord(c) < 128)
-    if len(plain.replace(" ", "")) <= SHORT:
-        return list(dict.fromkeys([base, plain]))
-    swaps = [("ph", "f"), ("th", "t"), ("y", "i"), ("w", "u"), ("k", "c"), ("ll", "l"), ("nn", "n"), ("tt", "t"),
-             ("ss", "s"), ("z", "s"), ("s", "z"), ("i", "e"), ("e", "i"), ("u", "o"), ("o", "u"), ("h", "")]
-    out = list(dict.fromkeys([base, plain]))
-    frontier = [plain]
-    key = phonetic_key(plain)
-    for _ in range(2):
-        nxt = []
-        for f in frontier:
-            for a, b in swaps:
-                i = f.find(a)
-                while i >= 0:
-                    nxt.append(f[:i] + b + f[i + len(a):])
-                    i = f.find(a, i + 1)
-        nxt = [x for x in dict.fromkeys(nxt) if x.strip() and x not in out]
-        nxt.sort(key=lambda x: distance(phonetic_key(x), key))
-        frontier = nxt
-        out += nxt[:limit]
-    return [x for x in out if x in (base, plain) or distance(phonetic_key(x), key) <= 1][:limit]
+def _fold(key):
+    """No meio da palavra, "e"/"i" e "o"/"u" se confundem: Felipe, Filipe."""
+    return key.replace("e", "i").replace("o", "u")
+
+
+def spellings(word, limit=6):
+    """Grafias que o Vosk conhece e que soam como a palavra-chave; vazio se ele não conhece nenhuma."""
+    toks = word.lower().split()
+    same, sound, near = [[] for _ in toks], [[] for _ in toks], [[] for _ in toks]
+    want = [(squash(t), phonetic_key(t), _fold(phonetic_key(t))) for t in toks]
+    with open(os.path.join(ASSETS, "vocabulario.txt"), encoding="utf-8") as f:
+        for line in f:
+            k, w = line.rstrip("\n").split("\t")
+            for n, (sq, key, fold) in enumerate(want):
+                if k[0:1] != key[0:1] and not (k and key and _fold(k[0]) == _fold(key[0])):
+                    continue
+                if squash(w) == sq if len(sq) <= SHORT else k == key:
+                    (same if squash(w) == sq else sound)[n].append(w)
+                elif len(sq) > MEDIUM and _fold(k) == fold:
+                    near[n].append(w)
+    forms = [(a + b + c)[:limit] for a, b, c in zip(same, sound, near)]
+    if not forms or not all(forms):
+        return []
+    if len(forms) == 1:
+        return forms[0]
+    # nome composto: troca uma parte por vez
+    out = [" ".join(f[0] for f in forms)]
+    for n, f in enumerate(forms):
+        out += [" ".join(x if m == n else g[0] for m, g in enumerate(forms)) for x in f[1:]]
+    return out[:limit]
 
 
 def run_vosk(pcm, words, cfg):

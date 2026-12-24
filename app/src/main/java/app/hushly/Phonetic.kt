@@ -61,38 +61,3 @@ object Phonetic {
         return out.toString()
     }
 }
-
-/**
- * Grafias alternativas de uma palavra-chave, para a gramática do Vosk.
- * O Vosk só reconhece palavras do seu vocabulário e ignora as outras: se "Phelipe" não existe nele,
- * "felipe" ou "filipe" provavelmente existem. Inclui a original. No máximo [limit] formas.
- */
-fun Phonetic.spellings(word: String, limit: Int = 12): List<String> {
-    val base = word.lowercase().trim()
-    val plain = java.text.Normalizer.normalize(base, java.text.Normalizer.Form.NFD).filter { it.code < 128 }
-    // palavras curtas ("oi"): qualquer troca vira outra palavra comum ("ui", "oe"); só a original
-    if (plain.replace(" ", "").length <= 3) return listOf(base, plain).distinct()
-    val swaps = listOf(
-        "ph" to "f", "th" to "t", "y" to "i", "w" to "u", "k" to "c", "ll" to "l", "nn" to "n", "tt" to "t",
-        "ss" to "s", "z" to "s", "s" to "z", "i" to "e", "e" to "i", "u" to "o", "o" to "u", "h" to "",
-    )
-    val out = LinkedHashSet<String>()
-    out += base
-    out += plain
-    var frontier = listOf(plain)
-    repeat(2) {
-        // troca uma ocorrência por vez: "felipe" → "filipe", "felipi"
-        frontier = frontier.flatMap { f ->
-            swaps.flatMap { (a, b) ->
-                generateSequence(f.indexOf(a)) { i -> f.indexOf(a, i + 1).takeIf { it >= 0 } }
-                    .takeWhile { it >= 0 }.map { i -> f.substring(0, i) + b + f.substring(i + a.length) }.toList()
-            }
-        }.distinct()
-            .filter { it.isNotBlank() && it !in out }
-            .sortedBy { Whisper.distance(Phonetic.key(it), Phonetic.key(plain)) } // primeiro as que soam igual
-        out += frontier.take(limit)
-    }
-    // até uma letra de diferença no som: "felipe" → "filipe", mas não grafias que soam como outra palavra
-    val k = Phonetic.key(plain)
-    return out.filter { it == base || it == plain || Whisper.distance(Phonetic.key(it), k) <= 1 }.take(limit)
-}

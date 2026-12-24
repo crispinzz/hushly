@@ -266,8 +266,10 @@ class ListenService : Service() {
     /** Ouve de longe, com o Vosk. */
     private fun newSpotter(): Spotter? {
         val model = Engine.vosk ?: return null
-        val words = active()
-        return if (words.isEmpty()) null else Spotter(model, words) { word, ok, heard ->
+        val spellings = Engine.lexicon?.spellings(active()) ?: return null
+        val alias = LinkedHashMap<String, String>()
+        for ((w, forms) in spellings) for (f in forms) alias.putIfAbsent(f, w)
+        return if (alias.isEmpty()) null else Spotter(model, alias) { word, ok, heard ->
             if (Engine.watching && ok) Engine.hear(word, Heard.CALLED)
         }
     }
@@ -337,6 +339,7 @@ class ListenService : Service() {
         var track: AudioTrack? = null
         var spotter: Spotter? = null
         var whisper: Whisper? = null
+        var tried = false
         var version = Engine.wordsVersion
         try {
             val buf = ShortArray(RATE / 25) // 40 ms
@@ -376,8 +379,13 @@ class ListenService : Service() {
                     version = Engine.wordsVersion
                     spotter?.close()
                     spotter = null
+                    tried = false
                 }
-                val sp = spotter ?: newSpotter().also { spotter = it }
+                if (!tried && Engine.loaded) {
+                    tried = true
+                    spotter = newSpotter()
+                }
+                val sp = spotter
                 val wh = whisper ?: newWhisper().also { whisper = it }
                 sp?.process(buf, n)?.let { Engine.trigger(it) }
                 wh?.process(buf, n)

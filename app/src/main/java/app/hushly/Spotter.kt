@@ -20,10 +20,11 @@ import kotlin.math.sqrt
  * Os parâmetros foram escolhidos medindo com androidTest/Bench. Usar em uma única thread.
  * Já testado sem ganho: encurtar vogais esticadas, engrossar vozes finas e esperar o fim da palavra.
  *
+ * @param alias grafias que o Vosk conhece (ver [Lexicon.spellings]) e a palavra-chave de cada uma
  * @param onCheck recebe cada suspeita: palavra, se foi confirmada e o que foi ouvido
  */
 class Spotter(
-    model: Model, private val words: List<String>, private val similar: Float = 0.6f,
+    model: Model, private val alias: Map<String, String>, private val similar: Float = 0.6f,
     private val onCheck: (word: String, ok: Boolean, heard: String) -> Unit = { _, _, _ -> },
 ) : AutoCloseable {
     companion object {
@@ -34,10 +35,6 @@ class Spotter(
         private const val OPTIONS = 10      // hipóteses do vocabulário completo consideradas
     }
 
-    // cada grafia que soa como a palavra-chave aponta para ela: "filipe" → "Felipe"
-    private val alias = LinkedHashMap<String, String>().apply {
-        for (w in words) for (v in Phonetic.spellings(w)) putIfAbsent(v, w)
-    }
     private val spotter = Recognizer(model, RATE.toFloat(), JSONArray(alias.keys.toList() + "[unk]").toString())
     private val checker = Recognizer(model, RATE.toFloat()).apply { setMaxAlternatives(OPTIONS) }
     private val gain = Gain()

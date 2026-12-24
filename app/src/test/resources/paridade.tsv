@@ -56,7 +56,7 @@ L	ei	Kely!	0.000000
 L	ei	José, vem	0.000000
 L	ei	a vovó	0.000000
 L	ei	guerra	0.000000
-G	Felipe	felipe|felipi|felepe|filipe|felepi|filipi
+G	Felipe	felipe|filipe
 L	Felipe	Oi!	0.166667
 L	Felipe	Oiii, tudo bem?	0.166667
 L	Felipe	Foi ontem que ele chegou.	0.500000
@@ -85,7 +85,7 @@ L	Felipe	Kely!	0.500000
 L	Felipe	José, vem	0.166667
 L	Felipe	a vovó	0.000000
 L	Felipe	guerra	0.166667
-G	Phelipe	phelipe|felipe|phelipi|phelepe|philipe|pelipe|felipi|felepe|filipe|phelepi|philipi|pelipi
+G	Phelipe	felipe|filipe
 L	Phelipe	Oi!	0.166667
 L	Phelipe	Oiii, tudo bem?	0.166667
 L	Phelipe	Foi ontem que ele chegou.	0.500000
@@ -114,7 +114,7 @@ L	Phelipe	Kely!	0.500000
 L	Phelipe	José, vem	0.166667
 L	Phelipe	a vovó	0.000000
 L	Phelipe	guerra	0.166667
-G	Gabriel	gabriel|gabreel|gabriil
+G	Gabriel	gabriel
 L	Gabriel	Oi!	0.142857
 L	Gabriel	Oiii, tudo bem?	0.285714
 L	Gabriel	Foi ontem que ele chegou.	0.142857
@@ -143,7 +143,7 @@ L	Gabriel	Kely!	0.142857
 L	Gabriel	José, vem	0.142857
 L	Gabriel	a vovó	0.142857
 L	Gabriel	guerra	0.285714
-G	crispim	crispim|crizpim|crespim|crispem|crezpim|crizpem
+G	crispim	crispim
 L	crispim	Oi!	0.142857
 L	crispim	Oiii, tudo bem?	0.142857
 L	crispim	Foi ontem que ele chegou.	0.428571
@@ -172,7 +172,7 @@ L	crispim	Kely!	0.285714
 L	crispim	José, vem	0.142857
 L	crispim	a vovó	0.000000
 L	crispim	guerra	0.000000
-G	Thaís	thaís|thais|tais|thaiz|thaes|taiz|taes|thaez
+G	Thaís	thais|tais
 L	Thaís	Oi!	0.000000
 L	Thaís	Oiii, tudo bem?	0.000000
 L	Thaís	Foi ontem que ele chegou.	0.000000
@@ -201,7 +201,7 @@ L	Thaís	Kely!	0.000000
 L	Thaís	José, vem	0.000000
 L	Thaís	a vovó	0.000000
 L	Thaís	guerra	0.000000
-G	Rafael	rafael|rafail
+G	Rafael	rafael|raphael
 L	Rafael	Oi!	0.000000
 L	Rafael	Oiii, tudo bem?	0.166667
 L	Rafael	Foi ontem que ele chegou.	0.250000
@@ -230,7 +230,7 @@ L	Rafael	Kely!	0.166667
 L	Rafael	José, vem	0.166667
 L	Rafael	a vovó	0.166667
 L	Rafael	guerra	0.166667
-G	João	joão|joao|joau|juao|juau
+G	João	joão
 L	João	Oi!	0.000000
 L	João	Oiii, tudo bem?	0.000000
 L	João	Foi ontem que ele chegou.	0.000000
@@ -259,7 +259,7 @@ L	João	Kely!	0.000000
 L	João	José, vem	0.000000
 L	João	a vovó	0.000000
 L	João	guerra	0.000000
-G	Conceição	conceição|conceicao|conceicau|conceecao|conciicao|cunceicao|conceecau|conciicau|cunceicau
+G	Conceição	conceição
 L	Conceição	Oi!	0.222222
 L	Conceição	Oiii, tudo bem?	0.222222
 L	Conceição	Foi ontem que ele chegou.	0.333333
@@ -288,7 +288,7 @@ L	Conceição	Kely!	0.222222
 L	Conceição	José, vem	0.333333
 L	Conceição	a vovó	0.222222
 L	Conceição	guerra	0.222222
-G	Kauã	kauã|kaua|caua|kaoa|caoa
+G	Kauã	
 L	Kauã	Oi!	0.000000
 L	Kauã	Oiii, tudo bem?	0.000000
 L	Kauã	Foi ontem que ele chegou.	0.000000
@@ -317,7 +317,7 @@ L	Kauã	Kely!	0.000000
 L	Kauã	José, vem	0.000000
 L	Kauã	a vovó	0.000000
 L	Kauã	guerra	0.000000
-G	ana clara	ana clara
+G	ana clara	ana clara|anna clara|anã clara
 L	ana clara	Oi!	0.000000
 L	ana clara	Oiii, tudo bem?	0.000000
 L	ana clara	Foi ontem que ele chegou.	0.200000
@@ -346,7 +346,7 @@ L	ana clara	Kely!	0.125000
 L	ana clara	José, vem	0.000000
 L	ana clara	a vovó	0.125000
 L	ana clara	guerra	0.250000
-G	Guilherme	guilherme|guilhermi|guelherme|guilhirme|goilherme|guilerme|guelhermi|guilhirmi|goilhermi|guilermi|guilirme
+G	Guilherme	guilherme
 L	Guilherme	Oi!	0.125000
 L	Guilherme	Oiii, tudo bem?	0.333333
 L	Guilherme	Foi ontem que ele chegou.	0.375000
@@ -375,7 +375,7 @@ L	Guilherme	Kely!	0.250000
 L	Guilherme	José, vem	0.222222
 L	Guilherme	a vovó	0.000000
 L	Guilherme	guerra	0.444444
-G	Zé	zé|ze
+G	Zé	zé|zê
 L	Zé	Oi!	0.000000
 L	Zé	Oiii, tudo bem?	0.000000
 L	Zé	Foi ontem que ele chegou.	0.000000
@@ -404,7 +404,7 @@ L	Zé	Kely!	0.000000
 L	Zé	José, vem	0.000000
 L	Zé	a vovó	0.000000
 L	Zé	guerra	0.000000
-G	José	josé|jose|joze|josi|juse|jozi|juze|jusi
+G	José	josé
 L	José	Oi!	0.000000
 L	José	Oiii, tudo bem?	0.000000
 L	José	Foi ontem que ele chegou.	0.000000
@@ -433,7 +433,7 @@ L	José	Kely!	0.000000
 L	José	José, vem	1.000000
 L	José	a vovó	0.000000
 L	José	guerra	0.000000
-G	joao	joao|joau|juao|juau
+G	joao	joão
 L	joao	Oi!	0.000000
 L	joao	Oiii, tudo bem?	0.000000
 L	joao	Foi ontem que ele chegou.	0.000000
@@ -462,7 +462,7 @@ L	joao	Kely!	0.000000
 L	joao	José, vem	0.000000
 L	joao	a vovó	0.000000
 L	joao	guerra	0.000000
-G	mãe	mãe|mae
+G	mãe	mãe
 L	mãe	Oi!	0.000000
 L	mãe	Oiii, tudo bem?	0.000000
 L	mãe	Foi ontem que ele chegou.	0.000000
@@ -491,7 +491,7 @@ L	mãe	Kely!	0.000000
 L	mãe	José, vem	0.000000
 L	mãe	a vovó	0.000000
 L	mãe	guerra	0.000000
-G	Pedro	pedro|pedru|pidro|pidru
+G	Pedro	pedro
 L	Pedro	Oi!	0.000000
 L	Pedro	Oiii, tudo bem?	0.000000
 L	Pedro	Foi ontem que ele chegou.	0.000000
@@ -520,7 +520,7 @@ L	Pedro	Kely!	0.200000
 L	Pedro	José, vem	0.000000
 L	Pedro	a vovó	0.000000
 L	Pedro	guerra	0.000000
-G	Caio	caio|caiu|caeo|caeu
+G	Caio	caio|caiu
 L	Caio	Oi!	0.000000
 L	Caio	Oiii, tudo bem?	0.000000
 L	Caio	Foi ontem que ele chegou.	0.000000
@@ -549,7 +549,7 @@ L	Caio	Kely!	0.000000
 L	Caio	José, vem	0.000000
 L	Caio	a vovó	0.000000
 L	Caio	guerra	0.000000
-G	Miguel	miguel|meguel|miguil|migoel
+G	Miguel	miguel
 L	Miguel	Oi!	0.200000
 L	Miguel	Oiii, tudo bem?	0.333333
 L	Miguel	Foi ontem que ele chegou.	0.400000
@@ -578,7 +578,7 @@ L	Miguel	Kely!	0.166667
 L	Miguel	José, vem	0.200000
 L	Miguel	a vovó	0.000000
 L	Miguel	guerra	0.333333
-G	Kelly	kelly|kelli|celly|kely|killy|kelle|celli|keli|killi
+G	Kelly	
 L	Kelly	Oi!	0.000000
 L	Kelly	Oiii, tudo bem?	0.000000
 L	Kelly	Foi ontem que ele chegou.	0.000000
@@ -607,7 +607,7 @@ L	Kelly	Kely!	1.000000
 L	Kelly	José, vem	0.000000
 L	Kelly	a vovó	0.000000
 L	Kelly	guerra	0.000000
-G	Vovó	vovó|vovo|vovu|vuvo|vuvu
+G	Vovó	vovó|vovô
 L	Vovó	Oi!	0.000000
 L	Vovó	Oiii, tudo bem?	0.000000
 L	Vovó	Foi ontem que ele chegou.	0.000000
