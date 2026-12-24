@@ -138,7 +138,11 @@ class ListenService : Service() {
                 return START_NOT_STICKY
             }
             PAUSE -> {
-                if (!Engine.armed) stopSelf() else pauseListening()
+                if (Engine.armed) {
+                    pauseListening()
+                    return START_STICKY
+                }
+                stopSelf()
                 return START_NOT_STICKY
             }
         }
