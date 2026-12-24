@@ -74,7 +74,8 @@ Whisper rarely triggers falsely, while the spotter reaches much farther. Combini
 - **Multiple keywords**: add names and nicknames, and switch each one on or off.
 - **Volume dial**: choose how much the music drops, or pause it entirely.
 - **Restore timer**: choose how long to wait after speech stops before the volume comes back.
-- **Background service**: keeps listening with the screen off and can be stopped from the notification.
+- **Starts with your music**: after you turn it on once, the microphone opens when something starts playing and closes about 15 seconds after it stops. No need to open the app; after a phone restart, one tap on a notification re-enables it.
+- **Stop from the notification**: *Parar* closes the microphone until the next time you play music, and *Desligar* shuts the service down completely.
 
 > The app interface is currently in Brazilian Portuguese.
 
