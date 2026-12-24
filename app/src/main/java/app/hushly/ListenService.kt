@@ -226,7 +226,7 @@ class ListenService : Service() {
         wanted = false
         audio.unregisterAudioPlaybackCallback(playback)
         main.removeCallbacksAndMessages(null)
-        worker?.join(1500)
+        worker?.join(200) // só para o microfone fechar logo; o resto termina sozinho
         Engine.armed = false
         Engine.listening = false
         Engine.level = 0f
