@@ -13,7 +13,19 @@ android {
         versionCode = 3
         versionName = "1.1.1"
         testInstrumentationRunner = "app.hushly.Bench"
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+    }
+    buildTypes {
+        debug { ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") } }
+        // a versão para o celular: a de depuração deixa a tela bem mais lenta
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // mesma chave da versão de depuração, para instalar por cima sem perder os ajustes
+            signingConfig = signingConfigs.getByName("debug")
+            // -Pemulador inclui o processador do emulador, para testar esta mesma versão nele
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + if (project.hasProperty("emulador")) listOf("x86_64") else emptyList() }
+        }
     }
     // o app só usa a ponte JNI do sherpa-onnx
     packaging { jniLibs { excludes += listOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so") } }
