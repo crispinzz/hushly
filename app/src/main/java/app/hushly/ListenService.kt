@@ -44,6 +44,7 @@ class ListenService : Service() {
         private const val PAUSE = "pause"
         private const val OFF = "off"
         private const val ID = 1
+        private const val ID_BOOT = 2
         private const val SILENCE = 15_000L // sem música por este tempo, fecha o microfone
         private const val MANUAL = 60_000L  // ligado à mão, espera a música por este tempo
         private const val NEW_SESSION = 10_000L // pausa que separa uma música da "próxima vez"
@@ -74,6 +75,16 @@ class ListenService : Service() {
                 .setSmallIcon(R.drawable.ic_stat)
                 .setColor(0xFFF0441E.toInt())
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
+        }
+
+        /** Depois de reiniciar o celular o Android exige um toque da pessoa para liberar o microfone. */
+        fun askAfterBoot(c: Context) {
+            val go = PendingIntent.getForegroundService(c, 5, intent(c, ARM), PendingIntent.FLAG_IMMUTABLE)
+            c.getSystemService(NotificationManager::class.java).notify(
+                ID_BOOT, builder(c, true).setContentTitle("Toque para reativar o Hushly")
+                    .setContentText("Depois ele liga sozinho quando tocar música")
+                    .setContentIntent(go).setAutoCancel(true).build()
+            )
         }
     }
 
@@ -141,6 +152,7 @@ class ListenService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        getSystemService(NotificationManager::class.java).cancel(ID_BOOT)
         Engine.armed = true
         Engine.auto = true
         if (intent?.action == NOW) {
