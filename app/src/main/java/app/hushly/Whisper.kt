@@ -44,6 +44,17 @@ class Whisper(
         private const val EARLY = RATE         // transcreve a fala em andamento a cada 1 s
         private const val LONGEST = RATE * 6   // a checagem antecipada olha no máximo os últimos 6 s
 
+        private fun transcribe(asr: OfflineRecognizer, samples: FloatArray): String {
+            val s = asr.createStream()
+            try {
+                s.acceptWaveform(samples, RATE)
+                asr.decode(s)
+                return asr.getResult(s).text.trim()
+            } finally {
+                s.release()
+            }
+        }
+
         /** Modelo em assets/whisper. Padrão base: roda bem em celulares de entrada (Poco C65); small só se for colocado lá. */
         fun size(assets: AssetManager?): String {
             val have = assets?.list("whisper").orEmpty()
@@ -210,11 +221,7 @@ class Whisper(
 
     private fun handle(j: Job) {
         val t0 = SystemClock.elapsedRealtime()
-        val s = asr.createStream()
-        s.acceptWaveform(j.samples, RATE)
-        asr.decode(s)
-        val text = asr.getResult(s).text.trim()
-        s.release()
+        val text = transcribe(asr, j.samples)
         if (text.isEmpty() || GHOSTS.any { text.lowercase().contains(it) }) return
         if (j.suspect != null) {
             val ok = likeness(j.suspect, text) >= SIMILAR
