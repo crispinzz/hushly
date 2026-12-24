@@ -16,7 +16,7 @@ BLOCK = 640  # 40 ms, como o ListenService
 
 # ---------------- texto ----------------
 
-VOWEL = "aeiou"
+VOWEL = "aeiouEO"  # E e O: vogal final tônica ("zé", "vovó"), que não vira i/u
 
 
 def _nfd_ascii(s):
@@ -34,12 +34,13 @@ def squash(s):
 
 def _word_key(w):
     for a, b in [("ph", "f"), ("th", "t"), ("sch", "x"), ("ch", "x"), ("sh", "x"), ("lh", "li"), ("nh", "ni"),
-                 ("y", "i"), ("w", "u"), ("k", "c"), ("qu", "c"), ("gue", "ge"), ("gui", "gi")]:
+                 ("y", "i"), ("w", "u"), ("k", "K"), ("que", "Ke"), ("qui", "Ki"), ("qu", "cu"),
+                 ("gue", "Ge"), ("gui", "Gi")]:
         w = w.replace(a, b)
     o = []
     for i, c in enumerate(w):
         nxt = w[i + 1] if i + 1 < len(w) else None
-        soft = nxt in ("e", "i")
+        soft = nxt in ("e", "i", "E")
         if c == "h":
             continue
         elif c == "c" and soft:
@@ -48,7 +49,9 @@ def _word_key(w):
             o.append("k")
         elif c == "g" and soft:
             o.append("j")
-        elif c == "z":
+        elif c in "KGEO":
+            o.append(c.lower())
+        elif c == "z" and i > 0:
             o.append("s")
         elif c == "x" and i > 0 and w[i - 1] == "e" and nxt is not None and nxt in VOWEL:
             o.append("z")
@@ -71,7 +74,8 @@ def _word_key(w):
 
 
 def phonetic_key(s):
-    low = s.lower().replace("ç", "s")
+    low = "".join(c for c in s.lower().replace("ç", "s") if c.isalpha() or c == " ")
+    low = " ".join(w[:-1] + {"é": "E", "ê": "E", "ó": "O", "ô": "O"}.get(w[-1], w[-1]) for w in low.split())
     return " ".join(_word_key(w) for w in _nfd_ascii(low).split(" ") if w)
 
 

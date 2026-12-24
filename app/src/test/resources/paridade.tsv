@@ -101,9 +101,9 @@ L	Gabriel	123	0.000000
 G	crispim	crispim|crizpim|crespim|crispem|crezpim|crizpem
 L	crispim	Oi!	0.142857
 L	crispim	Oiii, tudo bem?	0.142857
-L	crispim	Foi ontem que ele chegou.	0.285714
+L	crispim	Foi ontem que ele chegou.	0.428571
 L	crispim	dois	0.285714
-L	crispim	Ei, você!	0.285714
+L	crispim	Ei, você!	0.142857
 L	crispim	Ô filipe, vem cá.	0.333333
 L	crispim	Ela abriu a janela do quarto.	0.142857
 L	crispim	O Gabrieu disse que vem.	0.428571
@@ -121,12 +121,12 @@ L	crispim	123	0.000000
 G	Thaís	thaís|thais|tais|thaiz|thaes|taiz|taes|thaez
 L	Thaís	Oi!	0.250000
 L	Thaís	Oiii, tudo bem?	0.250000
-L	Thaís	Foi ontem que ele chegou.	0.285714
+L	Thaís	Foi ontem que ele chegou.	0.250000
 L	Thaís	dois	0.500000
 L	Thaís	Ei, você!	0.250000
 L	Thaís	Ô filipe, vem cá.	0.250000
 L	Thaís	Ela abriu a janela do quarto.	0.250000
-L	Thaís	O Gabrieu disse que vem.	0.333333
+L	Thaís	O Gabrieu disse que vem.	0.285714
 L	Thaís	Crispinho!	0.222222
 L	Thaís	Cri-spin!	0.285714
 L	Thaís	rafaeu	0.166667
@@ -175,18 +175,18 @@ L	João	O João saiu	1.000000
 L	João	conseisao	0.333333
 L	João	Cauã	0.250000
 L	João	Ana Clara, vem	0.250000
-L	João	guilerme	0.142857
+L	João	guilerme	0.000000
 L	João		0.000000
 L	João	123	0.000000
 G	Conceição	conceição|conceicao|conceicau|conceecao|conciicao|cunceicao|conceecau|conciicau|cunceicau
 L	Conceição	Oi!	0.222222
 L	Conceição	Oiii, tudo bem?	0.222222
-L	Conceição	Foi ontem que ele chegou.	0.444444
+L	Conceição	Foi ontem que ele chegou.	0.333333
 L	Conceição	dois	0.333333
 L	Conceição	Ei, você!	0.333333
 L	Conceição	Ô filipe, vem cá.	0.333333
 L	Conceição	Ela abriu a janela do quarto.	0.333333
-L	Conceição	O Gabrieu disse que vem.	0.333333
+L	Conceição	O Gabrieu disse que vem.	0.222222
 L	Conceição	Crispinho!	0.444444
 L	Conceição	Cri-spin!	0.333333
 L	Conceição	rafaeu	0.222222
@@ -205,7 +205,7 @@ L	Kauã	Foi ontem que ele chegou.	0.250000
 L	Kauã	dois	0.000000
 L	Kauã	Ei, você!	0.000000
 L	Kauã	Ô filipe, vem cá.	0.500000
-L	Kauã	Ela abriu a janela do quarto.	0.400000
+L	Kauã	Ela abriu a janela do quarto.	0.333333
 L	Kauã	O Gabrieu disse que vem.	0.250000
 L	Kauã	Crispinho!	0.111111
 L	Kauã	Cri-spin!	0.142857
@@ -221,7 +221,7 @@ L	Kauã	123	0.000000
 G	ana clara	ana clara
 L	ana clara	Oi!	0.000000
 L	ana clara	Oiii, tudo bem?	0.000000
-L	ana clara	Foi ontem que ele chegou.	0.125000
+L	ana clara	Foi ontem que ele chegou.	0.200000
 L	ana clara	dois	0.000000
 L	ana clara	Ei, você!	0.125000
 L	ana clara	Ô filipe, vem cá.	0.250000
@@ -238,14 +238,14 @@ L	ana clara	Ana Clara, vem	1.000000
 L	ana clara	guilerme	0.125000
 L	ana clara		0.000000
 L	ana clara	123	0.000000
-G	Guilherme	guilherme|guilhermi|guelherme|guilhirme|guilerme|guelhermi|guilhirmi|guilermi|guilirme
+G	Guilherme	guilherme|guilhermi|guelherme|guilhirme|goilherme|guilerme|guelhermi|guilhirmi|goilhermi|guilermi|guilirme
 L	Guilherme	Oi!	0.125000
 L	Guilherme	Oiii, tudo bem?	0.333333
 L	Guilherme	Foi ontem que ele chegou.	0.375000
 L	Guilherme	dois	0.125000
 L	Guilherme	Ei, você!	0.250000
 L	Guilherme	Ô filipe, vem cá.	0.500000
-L	Guilherme	Ela abriu a janela do quarto.	0.250000
+L	Guilherme	Ela abriu a janela do quarto.	0.222222
 L	Guilherme	O Gabrieu disse que vem.	0.375000
 L	Guilherme	Crispinho!	0.111111
 L	Guilherme	Cri-spin!	0.125000
