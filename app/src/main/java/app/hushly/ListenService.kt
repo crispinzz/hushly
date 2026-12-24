@@ -335,6 +335,7 @@ class ListenService : Service() {
 
     /** Ouve até alguém desligar (falso) ou a música acabar (verdadeiro). */
     private fun listen(): Boolean {
+        var headphones = Engine.headphonesConnected()
         var spokeAt = 0L
         var mic = Mic(Engine.speakerPlaying())
         var checkAt = 0L
@@ -355,6 +356,7 @@ class ListenService : Service() {
                     // durante um chamado a música pode estar pausada pelo próprio app
                     if (audio.isMusicActive || Engine.calledBy != null || (Engine.watching && Engine.visible)) neededAt = now
                     if (now - neededAt > SILENCE && now > manualUntil) return true
+                    headphones = Engine.headphonesConnected()
                     Engine.updateSpeed()
                     val playing = Engine.speakerPlaying()
                     if (playing) playedAt = now
@@ -373,7 +375,7 @@ class ListenService : Service() {
                 val rms = (sqrt(sum / n) / 3000.0).coerceIn(0.0, 1.0).toFloat()
                 Engine.level = Engine.level * 0.7f + rms * 0.3f
 
-                if (Engine.calledBy != null && Engine.relay && Engine.headphonesConnected()) {
+                if (Engine.calledBy != null && Engine.relay && headphones) {
                     val t = track ?: newTrack().also { track = it; it.play() }
                     t.write(buf, 0, n, AudioTrack.WRITE_NON_BLOCKING)
                 } else {
