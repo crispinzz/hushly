@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-222222" alt="Kotlin">
 </p>
 
-<p align="center"><img src="docs/telas.png" alt="Hushly screens"></p>
+<p align="center"><img src="docs/screens.png" alt="Hushly screens"></p>
 
 ---
 
@@ -75,7 +75,7 @@ These clips were also used to tune the rules, so expect somewhat lower results i
 
 | Loading | Home | Called | Words & settings | Around you |
 |:---:|:---:|:---:|:---:|:---:|
-| <img src="docs/1-carregando.png" width="150"> | <img src="docs/2-inicio.png" width="150"> | <img src="docs/3-chamado.png" width="150"> | <img src="docs/4-palavras.png" width="150"> | <img src="docs/5-ao-redor.png" width="150"> |
+| <img src="docs/1-loading.png" width="150"> | <img src="docs/2-home.png" width="150"> | <img src="docs/3-call.png" width="150"> | <img src="docs/4-words.png" width="150"> | <img src="docs/5-around-you.png" width="150"> |
 
 - **Multiple keywords**: add names and nicknames, and switch each one on or off.
 - **Volume dial**: choose how much the music drops, or pause it entirely.
