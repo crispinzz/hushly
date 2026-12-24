@@ -72,7 +72,7 @@ class Whisper(
                     ),
                     tokens = "whisper/$model-tokens.txt",
                     modelType = "whisper",
-                    numThreads = 4,
+                    numThreads = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4),
                 ),
             ),
         )
