@@ -183,6 +183,8 @@ object Engine {
         words = list
         wordsVersion++
         prefs.edit().putString("words", list.joinToString("\n") { (if (it.on) "1|" else "0|") + it.text }).apply()
+        // ligou uma palavra com a música já tocando: começa a ouvir
+        if (armed && !listening && list.any { it.on }) ListenService.arm(ctx)
     }
 
     /** Salva a palavra e devolve nulo, ou devolve o motivo de não poder usá-la. */

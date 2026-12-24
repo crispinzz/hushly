@@ -357,6 +357,7 @@ class ListenService : Service() {
                     if (audio.isMusicActive || Engine.calledBy != null || (Engine.watching && Engine.visible)) neededAt = now
                     if (now - neededAt > SILENCE && now > manualUntil) return true
                     headphones = Engine.headphonesConnected()
+                    if (active().isEmpty() && !(Engine.watching && Engine.visible)) return true
                     Engine.updateSpeed()
                     val playing = Engine.speakerPlaying()
                     if (playing) playedAt = now
@@ -394,7 +395,7 @@ class ListenService : Service() {
                     spotter = newSpotter()
                 }
                 val wh = whisper ?: newWhisper().also { whisper = it }
-                val watching = Engine.watching
+                val watching = Engine.watching && Engine.visible
                 // durante um chamado basta saber se ainda há conversa
                 val searching = Engine.calledBy == null
                 if (searching) spotter?.process(buf, n)?.let {
