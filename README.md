@@ -59,17 +59,17 @@ Rules and models can be measured on a PC with the harness in [`tools/treino`](to
 
 ### Benchmark
 
-Version 1.1, measured with an instrumented test ([`Bench.kt`](app/src/androidTest/java/app/hushly/Bench.kt)) on 360 Brazilian Portuguese clips, synthesized and degraded to simulate distance and raised voices.
+Measured on the device with an instrumented test ([`Bench.kt`](app/src/androidTest/java/app/hushly/Bench.kt)) on Brazilian Portuguese clips, synthesized and degraded to simulate distance and raised voices. Version 1.2 is measured as it runs on a slow phone, with Vosk listening and Whisper checking only the doubtful cases.
 
-| Condition | Vosk spotter | Whisper base |
-|---|:---:|:---:|
-| Close range | 32/32 | 30/32 |
-| ~3 m | 31/32 | 17/32 |
-| ~6 m | 23/32 | 7/32 |
-| ~10 m | 9/32 | 1/32 |
-| False triggers (80 phrases without the keyword) | 8/80 | **2/80** |
+| Condition | 1.1: Vosk alone | 1.1: Whisper alone | 1.2: both, slow phone |
+|---|:---:|:---:|:---:|
+| Close range | 32/32 | 30/32 | 32/32 |
+| ~3 m | 31/32 | 17/32 | 31/32 |
+| ~6 m | 23/32 | 7/32 | **25/32** |
+| ~10 m | 9/32 | 1/32 | 9/32 |
+| False triggers (80 phrases without the keyword) | 8/80 | **2/80** | 4/80 |
 
-Whisper rarely triggers falsely, while the spotter reaches much farther. Combining them gives the best of both.
+These clips were also used to tune the rules, so expect somewhat lower results in real life. Shouted, high-pitched voices are still the weak spot.
 
 ## Features
 
