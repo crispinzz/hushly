@@ -63,7 +63,7 @@ object Engine {
     /** De prontidão: a escuta liga sozinha quando tocar música. */
     var armed by mutableStateOf(false)
     /** O app está na tela. */
-    @Volatile var visible = false
+    var visible by mutableStateOf(false)
     /** A pessoa quer a prontidão ligada; vale também depois de reiniciar o celular. */
     var auto: Boolean
         get() = prefs.getBoolean("auto", false)

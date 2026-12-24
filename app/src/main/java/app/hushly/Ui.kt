@@ -109,8 +109,8 @@ private fun Screen(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun now(): LocalDateTime {
     var t by remember { mutableStateOf(LocalDateTime.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
+    LaunchedEffect(Engine.visible) {
+        while (Engine.visible) { // com o app fechado o relógio para
             t = LocalDateTime.now()
             delay(1000L - t.nano / 1_000_000)
         }
