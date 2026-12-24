@@ -121,7 +121,7 @@ class Whisper(
         private val GHOSTS = listOf("legenda", "inscrev", "obrigado por assistir", "amara.org", "transcri")
     }
 
-    private class Job(val samples: FloatArray, val early: Boolean, val segment: Int)
+    private class Job(val samples: FloatArray, val early: Boolean, val segment: Int, val suspect: String? = null)
 
     private val vad = Vad(
         assets,
@@ -177,6 +177,12 @@ class Whisper(
         }
     }
 
+    /** Confere [pcm], onde o [Spotter] suspeitou de [word] sem ter certeza. Passa na frente da fila. */
+    fun check(word: String, pcm: ShortArray) {
+        val j = Job(FloatArray(pcm.size) { pcm[it] / 32768f }, false, -1, word)
+        if (sync) handle(j) else jobs.offerFirst(j)
+    }
+
     /** Fim do áudio (testes): transcreve o que restou. */
     fun flush() {
         vad.flush()
@@ -189,7 +195,8 @@ class Whisper(
 
     private fun submit(j: Job) {
         if (sync) { handle(j); return }
-        while (jobs.size >= 3) jobs.pollFirst() // celular sobrecarregado: descarta o mais antigo
+        // celular sobrecarregado: descarta o mais antigo
+        while (jobs.size >= 3) jobs.remove(jobs.firstOrNull { it.suspect == null } ?: jobs.peekFirst() ?: break)
         jobs.offer(j)
     }
 
@@ -209,6 +216,12 @@ class Whisper(
         val text = asr.getResult(s).text.trim()
         s.release()
         if (text.isEmpty() || GHOSTS.any { text.lowercase().contains(it) }) return
+        if (j.suspect != null) {
+            val ok = likeness(j.suspect, text) >= SIMILAR
+            Log.i("Fone", "whisper conferiu a suspeita em ${SystemClock.elapsedRealtime() - t0} ms, chamado=$ok")
+            if (ok) onText(text, j.suspect)
+            return
+        }
         val word = words().firstOrNull { likeness(it, text) >= SIMILAR }
         Log.i("Fone", "whisper ${j.samples.size * 1000 / RATE} ms de fala em ${SystemClock.elapsedRealtime() - t0} ms, chamado=${word != null}")
         if (j.early) {

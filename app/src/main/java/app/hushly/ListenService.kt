@@ -251,6 +251,8 @@ class ListenService : Service() {
         return b.addAction(action(3, "Desligar", OFF)).build()
     }
 
+    private var doubt: (String, ShortArray) -> Unit = { _, _ -> }
+
     private fun active() = Engine.words.filter { it.on }.map { it.text }
 
     /** Segunda opinião, com o Whisper. Também alimenta a tela "Ao redor"; nada é guardado. */
@@ -269,7 +271,7 @@ class ListenService : Service() {
         val spellings = Engine.lexicon?.spellings(active()) ?: return null
         val alias = LinkedHashMap<String, String>()
         for ((w, forms) in spellings) for (f in forms) alias.putIfAbsent(f, w)
-        return if (alias.isEmpty()) null else Spotter(model, alias)
+        return if (alias.isEmpty()) null else Spotter(model, alias) { word, pcm -> doubt(word, pcm) }
     }
 
     /**
@@ -338,6 +340,7 @@ class ListenService : Service() {
         var spotter: Spotter? = null
         var whisper: Whisper? = null
         var tried = false
+        doubt = { word, pcm -> whisper?.check(word, pcm) }
         var version = Engine.wordsVersion
         try {
             val buf = ShortArray(RATE / 25) // 40 ms

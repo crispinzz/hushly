@@ -15,15 +15,18 @@ import kotlin.math.sqrt
  *
  * 1. O ganho automático amplifica vozes fracas.
  * 2. Um reconhecedor leve e sensível, que só conhece as palavras-chave, levanta suspeitas.
- * 3. O vocabulário completo reouve os últimos 2,4 s e confirma, o que elimina quase todos os disparos falsos.
+ * 3. O vocabulário completo reouve os últimos 2,4 s e confirma. Se ele não ouvir a palavra, o trecho vai para
+ *    [onDoubt], para o [Whisper] desempatar.
  *
  * Os parâmetros foram escolhidos medindo com androidTest/Bench. Usar em uma única thread.
  * Já testado sem ganho: encurtar vogais esticadas, engrossar vozes finas e esperar o fim da palavra.
  *
  * @param alias grafias que o Vosk conhece (ver [Lexicon.spellings]) e a palavra-chave de cada uma
+ * @param onDoubt recebe a palavra suspeita e o trecho de áudio em que ela não foi confirmada
  */
 class Spotter(
     model: Model, private val alias: Map<String, String>,
+    private val onDoubt: (word: String, pcm: ShortArray) -> Unit = { _, _ -> },
 ) : AutoCloseable {
     companion object {
         const val RATE = 16000
@@ -74,7 +77,10 @@ class Spotter(
         val t0 = SystemClock.elapsedRealtime()
         val ok = confirm(s)
         Log.i("Fone", "vosk suspeita confirmada=$ok em ${SystemClock.elapsedRealtime() - t0} ms")
-        if (!ok) return null
+        if (!ok) {
+            onDoubt(s, recent.copyOf())
+            return null
+        }
         spotter.reset()
         hits = 0
         return s
