@@ -43,6 +43,7 @@ class Whisper(
         const val SHORT = 3                    // até este tamanho ("oi", "zé"): só a mesma grafia, sem contar acentos
         private const val EXACT = 4            // até este tamanho: uma letra de diferença já é outra palavra
         const val MEDIUM = 5           // até este tamanho: outra palavra que existe no português não conta
+        private const val TAIL = 200           // silêncio no fim, em quadros: o padrão (1000) custa 50% mais e acerta o mesmo
         private const val EARLY = RATE         // transcreve a fala em andamento a cada 1 s
         private const val STALE = 6000L        // ms: um chamado descoberto depois disso já não interessa
         private const val LONGEST = RATE * 6   // a checagem antecipada olha no máximo os últimos 6 s
@@ -89,6 +90,7 @@ class Whisper(
                         encoder = "whisper/$model-encoder.int8.onnx",
                         decoder = "whisper/$model-decoder.int8.onnx",
                         language = "pt",
+                        tailPaddings = TAIL,
                     ),
                     tokens = "whisper/$model-tokens.txt",
                     modelType = "whisper",
