@@ -108,6 +108,10 @@ object Engine {
             override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
                 main.postDelayed({ if (calledBy == null) restoreVolume() }, 1000)
             }
+
+            override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) {
+                main.postDelayed({ if (calledBy == null) restoreVolume() }, 1000)
+            }
         }, main)
         thread(name = "model") { loadModel() }
     }
@@ -242,8 +246,8 @@ object Engine {
         } else {
             val cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
             val low = (cur * duckPercent / 100f).roundToInt()
-            prefs.edit().putInt("savedVol", cur).putInt("lowVol", low)
-                .putBoolean("volHeadphones", headphonesConnected()).commit()
+            val out = output()
+            prefs.edit().putInt("savedVol$out", cur).putInt("lowVol$out", low).commit()
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, low, 0)
         }
         if (vibrate) ctx.getSystemService(Vibrator::class.java)
@@ -260,14 +264,16 @@ object Engine {
         restoreVolume()
     }
 
+    /** O Android guarda um volume por saída; o app também, e só restaura o da saída em uso. */
+    private fun output() = if (headphonesConnected()) "Fone" else "Celular"
+
     private fun restoreVolume() {
-        val saved = prefs.getInt("savedVol", -1)
+        val out = output()
+        val saved = prefs.getInt("savedVol$out", -1)
         if (saved < 0) return
-        // o Android guarda um volume por saída: espera a mesma saída voltar
-        if (prefs.getBoolean("volHeadphones", false) && !headphonesConnected()) return
         // se a pessoa mexeu no volume durante o chamado, respeita a escolha dela
-        if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == prefs.getInt("lowVol", -1))
+        if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == prefs.getInt("lowVol$out", -1))
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, saved, 0)
-        prefs.edit().remove("savedVol").remove("lowVol").remove("volHeadphones").apply()
+        prefs.edit().remove("savedVol$out").remove("lowVol$out").apply()
     }
 }
