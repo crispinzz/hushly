@@ -50,14 +50,14 @@ def transcribe(folder, cfg, enc=None, dec=None, workers=4):
         return dict(ex.map(_one, jobs, chunksize=4)), pos_words
 
 
-def score(results, pos_words, similar=0.72, short_exact=True, engines=("whisper", "vosk")):
+def score(results, pos_words, similar=0.72, engines=("whisper", "vosk")):
     """Tabela: acertos por condição e tipo de palavra; disparos falsos por frase e por hora."""
     rows = {}
     neg_secs = neg_hits = 0.0
     for name, r in results.items():
         m = parse(name)
         words = [m["word"]] if m["kind"] == "pos" else pos_words
-        w = H.whisper_hits(r["texts"], words, similar, short_exact) if "whisper" in engines else []
+        w = H.whisper_hits(r["texts"], words, similar) if "whisper" in engines else []
         v = r["vosk"] if "vosk" in engines else []
         hit = bool(w or v)
         if m["kind"] == "pos":
@@ -102,6 +102,5 @@ if __name__ == "__main__":
     cv = sum(r["cpu_vosk"] for r in res.values())
     print(f"{len(res)} arquivos, {secs / 60:.1f} min de áudio em {time.time() - t0:.0f} s")
     print(f"CPU por segundo de áudio (PC, 1 thread): whisper {cw / secs * 1000:.0f} ms, vosk {cv / secs * 1000:.0f} ms")
-    se = cfg.get("short_exact", True)
     for eng in (("whisper",), ("vosk",), ("whisper", "vosk")):
-        show(*score(res, pw, cfg.get("similar", 0.72), se, eng), title=" + ".join(eng))
+        show(*score(res, pw, cfg.get("similar", 0.72), eng), title=" + ".join(eng))

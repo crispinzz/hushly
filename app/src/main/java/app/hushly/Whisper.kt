@@ -38,7 +38,9 @@ class Whisper(
     companion object {
         const val RATE = 16000
         private const val SIMILAR = 0.72f      // semelhança mínima com a palavra-chave
-        private const val SHORT = 3            // palavras até este tamanho ("oi") exigem igualdade exata
+        const val SHORT = 3                    // até este tamanho ("oi", "zé"): só a mesma grafia, sem contar acentos
+        private const val EXACT = 4            // até este tamanho: uma letra de diferença já é outra palavra
+        const val MEDIUM = 5           // até este tamanho: outra palavra que existe no português não conta
         private const val EARLY = RATE         // transcreve a fala em andamento a cada 1 s
         private const val LONGEST = RATE * 6   // a checagem antecipada olha no máximo os últimos 6 s
 
@@ -64,28 +66,39 @@ class Whisper(
             ),
         )
 
-        /** Maior semelhança entre a palavra-chave e qualquer trecho do texto (1 = idêntico). */
-        fun likeness(word: String, text: String): Float =
-            max(similarity(squash(word), squash(text), word), similarity(Phonetic.key(word), Phonetic.key(text), word))
+        /** O português que o app conhece; sem ele, [likeness] só deixa de descartar palavras parecidas que existem. */
+        @Volatile var lexicon: Lexicon? = null
 
-        /** Compara pela grafia e pelo som; vale a maior das duas. */
-        private fun similarity(wordForm: String, textForm: String, word: String): Float {
-            val w = wordForm.replace(" ", "")
-            if (w.isEmpty()) return 0f
-            val t = textForm.split(" ").filter { it.isNotEmpty() }
-            // em palavra curta, uma letra de diferença já é outra palavra: "foi" não é "oi"
-            val exact = w.length <= SHORT
-            val most = word.count { it == ' ' } + 2
+        /**
+         * Maior semelhança entre a palavra-chave e qualquer trecho do texto (1 = idêntico), pela grafia e pelo som.
+         * Quanto mais curta a palavra, menos diferença se aceita: "saio" não é "Caio", "pedra" não é "Pedro".
+         */
+        fun likeness(word: String, text: String): Float {
+            val sw = squash(word).replace(" ", "")
+            if (sw.isEmpty()) return 0f
+            val st = squash(text).split(' ').filter { it.isNotEmpty() }
+            val pt = Phonetic.key(text).split(' ').filter { it.isNotEmpty() }
+            val most = word.trim().count { it == ' ' } + 2
+            val lex = lexicon
             var best = 0f
-            for (i in t.indices) for (k in 1..most) if (i + k <= t.size) {
-                val x = t.subList(i, i + k).joinToString("")
-                if (exact) { if (x == w) return 1f } else best = max(best, 1f - distance(w, x).toFloat() / max(w.length, x.length))
+            for (sound in listOf(false, true)) {
+                if (sound && sw.length <= SHORT) continue
+                val form = if (sound) Phonetic.key(word).replace(" ", "") else sw
+                val t = if (sound) pt else st
+                if (form.isEmpty()) continue
+                for (i in t.indices) for (k in 1..most) if (i + k <= t.size) {
+                    val x = t.subList(i, i + k).joinToString("")
+                    if (x == form) return 1f
+                    if (form.length <= EXACT) continue
+                    if (sw.length <= MEDIUM && lex != null && st.size == pt.size && (i until i + k).any { st[it] in lex }) continue
+                    best = max(best, 1f - distance(form, x).toFloat() / max(form.length, x.length))
+                }
             }
             return best
         }
 
         /** Minúsculas, sem acentos nem pontuação e sem letras repetidas. */
-        private fun squash(s: String): String {
+        internal fun squash(s: String): String {
             val plain = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)
                 .filter { it.isLetter() && it.code < 128 || it == ' ' }
             val out = StringBuilder()

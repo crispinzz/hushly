@@ -18,6 +18,15 @@ L	oi	Ana Clara, vem	0.000000
 L	oi	guilerme	0.000000
 L	oi		0.000000
 L	oi	123	0.000000
+L	oi	que você se vai	0.000000
+L	oi	Ô Zé, vem cá	0.000000
+L	oi	a pedra caiu	0.000000
+L	oi	mais tarde os pais	0.000000
+L	oi	o migel	0.000000
+L	oi	Kely!	0.000000
+L	oi	José, vem	0.000000
+L	oi	a vovó	0.000000
+L	oi	guerra	0.000000
 G	ei	ei
 L	ei	Oi!	0.000000
 L	ei	Oiii, tudo bem?	0.000000
@@ -38,6 +47,15 @@ L	ei	Ana Clara, vem	0.000000
 L	ei	guilerme	0.000000
 L	ei		0.000000
 L	ei	123	0.000000
+L	ei	que você se vai	0.000000
+L	ei	Ô Zé, vem cá	0.000000
+L	ei	a pedra caiu	0.000000
+L	ei	mais tarde os pais	0.000000
+L	ei	o migel	0.000000
+L	ei	Kely!	0.000000
+L	ei	José, vem	0.000000
+L	ei	a vovó	0.000000
+L	ei	guerra	0.000000
 G	Felipe	felipe|felipi|felepe|filipe|felepi|filipi
 L	Felipe	Oi!	0.166667
 L	Felipe	Oiii, tudo bem?	0.166667
@@ -58,6 +76,15 @@ L	Felipe	Ana Clara, vem	0.166667
 L	Felipe	guilerme	0.285714
 L	Felipe		0.000000
 L	Felipe	123	0.000000
+L	Felipe	que você se vai	0.285714
+L	Felipe	Ô Zé, vem cá	0.166667
+L	Felipe	a pedra caiu	0.222222
+L	Felipe	mais tarde os pais	0.166667
+L	Felipe	o migel	0.166667
+L	Felipe	Kely!	0.500000
+L	Felipe	José, vem	0.166667
+L	Felipe	a vovó	0.000000
+L	Felipe	guerra	0.166667
 G	Phelipe	phelipe|felipe|phelipi|phelepe|philipe|pelipe|felipi|felepe|filipe|phelepi|philipi|pelipi
 L	Phelipe	Oi!	0.166667
 L	Phelipe	Oiii, tudo bem?	0.166667
@@ -78,6 +105,15 @@ L	Phelipe	Ana Clara, vem	0.166667
 L	Phelipe	guilerme	0.285714
 L	Phelipe		0.000000
 L	Phelipe	123	0.000000
+L	Phelipe	que você se vai	0.285714
+L	Phelipe	Ô Zé, vem cá	0.166667
+L	Phelipe	a pedra caiu	0.285714
+L	Phelipe	mais tarde os pais	0.285714
+L	Phelipe	o migel	0.142857
+L	Phelipe	Kely!	0.500000
+L	Phelipe	José, vem	0.166667
+L	Phelipe	a vovó	0.000000
+L	Phelipe	guerra	0.166667
 G	Gabriel	gabriel|gabreel|gabriil
 L	Gabriel	Oi!	0.142857
 L	Gabriel	Oiii, tudo bem?	0.285714
@@ -98,6 +134,15 @@ L	Gabriel	Ana Clara, vem	0.250000
 L	Gabriel	guilerme	0.250000
 L	Gabriel		0.000000
 L	Gabriel	123	0.000000
+L	Gabriel	que você se vai	0.285714
+L	Gabriel	Ô Zé, vem cá	0.142857
+L	Gabriel	a pedra caiu	0.428571
+L	Gabriel	mais tarde os pais	0.428571
+L	Gabriel	o migel	0.285714
+L	Gabriel	Kely!	0.142857
+L	Gabriel	José, vem	0.142857
+L	Gabriel	a vovó	0.142857
+L	Gabriel	guerra	0.285714
 G	crispim	crispim|crizpim|crespim|crispem|crezpim|crizpem
 L	crispim	Oi!	0.142857
 L	crispim	Oiii, tudo bem?	0.142857
@@ -118,26 +163,44 @@ L	crispim	Ana Clara, vem	0.250000
 L	crispim	guilerme	0.250000
 L	crispim		0.000000
 L	crispim	123	0.000000
+L	crispim	que você se vai	0.285714
+L	crispim	Ô Zé, vem cá	0.142857
+L	crispim	a pedra caiu	0.285714
+L	crispim	mais tarde os pais	0.285714
+L	crispim	o migel	0.142857
+L	crispim	Kely!	0.285714
+L	crispim	José, vem	0.142857
+L	crispim	a vovó	0.000000
+L	crispim	guerra	0.000000
 G	Thaís	thaís|thais|tais|thaiz|thaes|taiz|taes|thaez
-L	Thaís	Oi!	0.250000
-L	Thaís	Oiii, tudo bem?	0.250000
-L	Thaís	Foi ontem que ele chegou.	0.250000
-L	Thaís	dois	0.500000
-L	Thaís	Ei, você!	0.250000
-L	Thaís	Ô filipe, vem cá.	0.250000
-L	Thaís	Ela abriu a janela do quarto.	0.250000
-L	Thaís	O Gabrieu disse que vem.	0.285714
-L	Thaís	Crispinho!	0.222222
-L	Thaís	Cri-spin!	0.285714
+L	Thaís	Oi!	0.000000
+L	Thaís	Oiii, tudo bem?	0.000000
+L	Thaís	Foi ontem que ele chegou.	0.000000
+L	Thaís	dois	0.000000
+L	Thaís	Ei, você!	0.000000
+L	Thaís	Ô filipe, vem cá.	0.000000
+L	Thaís	Ela abriu a janela do quarto.	0.000000
+L	Thaís	O Gabrieu disse que vem.	0.142857
+L	Thaís	Crispinho!	0.111111
+L	Thaís	Cri-spin!	0.142857
 L	Thaís	rafaeu	0.166667
 L	Thaís	ei tais	1.000000
-L	Thaís	O João saiu	0.500000
+L	Thaís	O João saiu	0.000000
 L	Thaís	conseisao	0.222222
-L	Thaís	Cauã	0.250000
-L	Thaís	Ana Clara, vem	0.250000
+L	Thaís	Cauã	0.200000
+L	Thaís	Ana Clara, vem	0.000000
 L	Thaís	guilerme	0.000000
 L	Thaís		0.000000
 L	Thaís	123	0.000000
+L	Thaís	que você se vai	0.000000
+L	Thaís	Ô Zé, vem cá	0.000000
+L	Thaís	a pedra caiu	0.000000
+L	Thaís	mais tarde os pais	0.000000
+L	Thaís	o migel	0.000000
+L	Thaís	Kely!	0.000000
+L	Thaís	José, vem	0.000000
+L	Thaís	a vovó	0.000000
+L	Thaís	guerra	0.000000
 G	Rafael	rafael|rafail
 L	Rafael	Oi!	0.000000
 L	Rafael	Oiii, tudo bem?	0.166667
@@ -158,26 +221,44 @@ L	Rafael	Ana Clara, vem	0.375000
 L	Rafael	guilerme	0.125000
 L	Rafael		0.000000
 L	Rafael	123	0.000000
+L	Rafael	que você se vai	0.166667
+L	Rafael	Ô Zé, vem cá	0.166667
+L	Rafael	a pedra caiu	0.444444
+L	Rafael	mais tarde os pais	0.333333
+L	Rafael	o migel	0.333333
+L	Rafael	Kely!	0.166667
+L	Rafael	José, vem	0.166667
+L	Rafael	a vovó	0.166667
+L	Rafael	guerra	0.166667
 G	João	joão|joao|joau|juao|juau
-L	João	Oi!	0.250000
-L	João	Oiii, tudo bem?	0.250000
-L	João	Foi ontem que ele chegou.	0.250000
-L	João	dois	0.250000
-L	João	Ei, você!	0.250000
-L	João	Ô filipe, vem cá.	0.250000
-L	João	Ela abriu a janela do quarto.	0.375000
-L	João	O Gabrieu disse que vem.	0.250000
-L	João	Crispinho!	0.111111
+L	João	Oi!	0.000000
+L	João	Oiii, tudo bem?	0.000000
+L	João	Foi ontem que ele chegou.	0.000000
+L	João	dois	0.000000
+L	João	Ei, você!	0.000000
+L	João	Ô filipe, vem cá.	0.000000
+L	João	Ela abriu a janela do quarto.	0.000000
+L	João	O Gabrieu disse que vem.	0.000000
+L	João	Crispinho!	0.000000
 L	João	Cri-spin!	0.000000
-L	João	rafaeu	0.333333
-L	João	ei tais	0.166667
+L	João	rafaeu	0.000000
+L	João	ei tais	0.000000
 L	João	O João saiu	1.000000
-L	João	conseisao	0.333333
-L	João	Cauã	0.250000
-L	João	Ana Clara, vem	0.250000
+L	João	conseisao	0.000000
+L	João	Cauã	0.000000
+L	João	Ana Clara, vem	0.000000
 L	João	guilerme	0.000000
 L	João		0.000000
 L	João	123	0.000000
+L	João	que você se vai	0.000000
+L	João	Ô Zé, vem cá	0.000000
+L	João	a pedra caiu	0.000000
+L	João	mais tarde os pais	0.000000
+L	João	o migel	0.000000
+L	João	Kely!	0.000000
+L	João	José, vem	0.000000
+L	João	a vovó	0.000000
+L	João	guerra	0.000000
 G	Conceição	conceição|conceicao|conceicau|conceecao|conciicao|cunceicao|conceecau|conciicau|cunceicau
 L	Conceição	Oi!	0.222222
 L	Conceição	Oiii, tudo bem?	0.222222
@@ -198,26 +279,44 @@ L	Conceição	Ana Clara, vem	0.222222
 L	Conceição	guilerme	0.111111
 L	Conceição		0.000000
 L	Conceição	123	0.000000
+L	Conceição	que você se vai	0.444444
+L	Conceição	Ô Zé, vem cá	0.333333
+L	Conceição	a pedra caiu	0.333333
+L	Conceição	mais tarde os pais	0.333333
+L	Conceição	o migel	0.222222
+L	Conceição	Kely!	0.222222
+L	Conceição	José, vem	0.333333
+L	Conceição	a vovó	0.222222
+L	Conceição	guerra	0.222222
 G	Kauã	kauã|kaua|caua|kaoa|caoa
 L	Kauã	Oi!	0.000000
-L	Kauã	Oiii, tudo bem?	0.166667
-L	Kauã	Foi ontem que ele chegou.	0.250000
+L	Kauã	Oiii, tudo bem?	0.000000
+L	Kauã	Foi ontem que ele chegou.	0.000000
 L	Kauã	dois	0.000000
 L	Kauã	Ei, você!	0.000000
-L	Kauã	Ô filipe, vem cá.	0.500000
-L	Kauã	Ela abriu a janela do quarto.	0.333333
-L	Kauã	O Gabrieu disse que vem.	0.250000
-L	Kauã	Crispinho!	0.111111
-L	Kauã	Cri-spin!	0.142857
-L	Kauã	rafaeu	0.333333
-L	Kauã	ei tais	0.250000
-L	Kauã	O João saiu	0.375000
-L	Kauã	conseisao	0.222222
+L	Kauã	Ô filipe, vem cá.	0.000000
+L	Kauã	Ela abriu a janela do quarto.	0.000000
+L	Kauã	O Gabrieu disse que vem.	0.000000
+L	Kauã	Crispinho!	0.000000
+L	Kauã	Cri-spin!	0.000000
+L	Kauã	rafaeu	0.000000
+L	Kauã	ei tais	0.000000
+L	Kauã	O João saiu	0.000000
+L	Kauã	conseisao	0.000000
 L	Kauã	Cauã	1.000000
-L	Kauã	Ana Clara, vem	0.600000
+L	Kauã	Ana Clara, vem	0.000000
 L	Kauã	guilerme	0.000000
 L	Kauã		0.000000
 L	Kauã	123	0.000000
+L	Kauã	que você se vai	0.000000
+L	Kauã	Ô Zé, vem cá	0.000000
+L	Kauã	a pedra caiu	0.000000
+L	Kauã	mais tarde os pais	0.000000
+L	Kauã	o migel	0.000000
+L	Kauã	Kely!	0.000000
+L	Kauã	José, vem	0.000000
+L	Kauã	a vovó	0.000000
+L	Kauã	guerra	0.000000
 G	ana clara	ana clara
 L	ana clara	Oi!	0.000000
 L	ana clara	Oiii, tudo bem?	0.000000
@@ -238,6 +337,15 @@ L	ana clara	Ana Clara, vem	1.000000
 L	ana clara	guilerme	0.125000
 L	ana clara		0.000000
 L	ana clara	123	0.000000
+L	ana clara	que você se vai	0.125000
+L	ana clara	Ô Zé, vem cá	0.250000
+L	ana clara	a pedra caiu	0.375000
+L	ana clara	mais tarde os pais	0.222222
+L	ana clara	o migel	0.125000
+L	ana clara	Kely!	0.125000
+L	ana clara	José, vem	0.000000
+L	ana clara	a vovó	0.125000
+L	ana clara	guerra	0.250000
 G	Guilherme	guilherme|guilhermi|guelherme|guilhirme|goilherme|guilerme|guelhermi|guilhirmi|goilhermi|guilermi|guilirme
 L	Guilherme	Oi!	0.125000
 L	Guilherme	Oiii, tudo bem?	0.333333
@@ -258,3 +366,273 @@ L	Guilherme	Ana Clara, vem	0.250000
 L	Guilherme	guilerme	0.888889
 L	Guilherme		0.000000
 L	Guilherme	123	0.000000
+L	Guilherme	que você se vai	0.250000
+L	Guilherme	Ô Zé, vem cá	0.222222
+L	Guilherme	a pedra caiu	0.125000
+L	Guilherme	mais tarde os pais	0.333333
+L	Guilherme	o migel	0.250000
+L	Guilherme	Kely!	0.250000
+L	Guilherme	José, vem	0.222222
+L	Guilherme	a vovó	0.000000
+L	Guilherme	guerra	0.444444
+G	Zé	zé|ze
+L	Zé	Oi!	0.000000
+L	Zé	Oiii, tudo bem?	0.000000
+L	Zé	Foi ontem que ele chegou.	0.000000
+L	Zé	dois	0.000000
+L	Zé	Ei, você!	0.000000
+L	Zé	Ô filipe, vem cá.	0.000000
+L	Zé	Ela abriu a janela do quarto.	0.000000
+L	Zé	O Gabrieu disse que vem.	0.000000
+L	Zé	Crispinho!	0.000000
+L	Zé	Cri-spin!	0.000000
+L	Zé	rafaeu	0.000000
+L	Zé	ei tais	0.000000
+L	Zé	O João saiu	0.000000
+L	Zé	conseisao	0.000000
+L	Zé	Cauã	0.000000
+L	Zé	Ana Clara, vem	0.000000
+L	Zé	guilerme	0.000000
+L	Zé		0.000000
+L	Zé	123	0.000000
+L	Zé	que você se vai	0.000000
+L	Zé	Ô Zé, vem cá	1.000000
+L	Zé	a pedra caiu	0.000000
+L	Zé	mais tarde os pais	0.000000
+L	Zé	o migel	0.000000
+L	Zé	Kely!	0.000000
+L	Zé	José, vem	0.000000
+L	Zé	a vovó	0.000000
+L	Zé	guerra	0.000000
+G	José	josé|jose|joze|josi|juse|jozi|juze|jusi
+L	José	Oi!	0.000000
+L	José	Oiii, tudo bem?	0.000000
+L	José	Foi ontem que ele chegou.	0.000000
+L	José	dois	0.000000
+L	José	Ei, você!	0.000000
+L	José	Ô filipe, vem cá.	0.000000
+L	José	Ela abriu a janela do quarto.	0.000000
+L	José	O Gabrieu disse que vem.	0.000000
+L	José	Crispinho!	0.000000
+L	José	Cri-spin!	0.000000
+L	José	rafaeu	0.000000
+L	José	ei tais	0.000000
+L	José	O João saiu	0.000000
+L	José	conseisao	0.000000
+L	José	Cauã	0.000000
+L	José	Ana Clara, vem	0.000000
+L	José	guilerme	0.000000
+L	José		0.000000
+L	José	123	0.000000
+L	José	que você se vai	0.000000
+L	José	Ô Zé, vem cá	0.000000
+L	José	a pedra caiu	0.000000
+L	José	mais tarde os pais	0.000000
+L	José	o migel	0.000000
+L	José	Kely!	0.000000
+L	José	José, vem	1.000000
+L	José	a vovó	0.000000
+L	José	guerra	0.000000
+G	joao	joao|joau|juao|juau
+L	joao	Oi!	0.000000
+L	joao	Oiii, tudo bem?	0.000000
+L	joao	Foi ontem que ele chegou.	0.000000
+L	joao	dois	0.000000
+L	joao	Ei, você!	0.000000
+L	joao	Ô filipe, vem cá.	0.000000
+L	joao	Ela abriu a janela do quarto.	0.000000
+L	joao	O Gabrieu disse que vem.	0.000000
+L	joao	Crispinho!	0.000000
+L	joao	Cri-spin!	0.000000
+L	joao	rafaeu	0.000000
+L	joao	ei tais	0.000000
+L	joao	O João saiu	1.000000
+L	joao	conseisao	0.000000
+L	joao	Cauã	0.000000
+L	joao	Ana Clara, vem	0.000000
+L	joao	guilerme	0.000000
+L	joao		0.000000
+L	joao	123	0.000000
+L	joao	que você se vai	0.000000
+L	joao	Ô Zé, vem cá	0.000000
+L	joao	a pedra caiu	0.000000
+L	joao	mais tarde os pais	0.000000
+L	joao	o migel	0.000000
+L	joao	Kely!	0.000000
+L	joao	José, vem	0.000000
+L	joao	a vovó	0.000000
+L	joao	guerra	0.000000
+G	mãe	mãe|mae
+L	mãe	Oi!	0.000000
+L	mãe	Oiii, tudo bem?	0.000000
+L	mãe	Foi ontem que ele chegou.	0.000000
+L	mãe	dois	0.000000
+L	mãe	Ei, você!	0.000000
+L	mãe	Ô filipe, vem cá.	0.000000
+L	mãe	Ela abriu a janela do quarto.	0.000000
+L	mãe	O Gabrieu disse que vem.	0.000000
+L	mãe	Crispinho!	0.000000
+L	mãe	Cri-spin!	0.000000
+L	mãe	rafaeu	0.000000
+L	mãe	ei tais	0.000000
+L	mãe	O João saiu	0.000000
+L	mãe	conseisao	0.000000
+L	mãe	Cauã	0.000000
+L	mãe	Ana Clara, vem	0.000000
+L	mãe	guilerme	0.000000
+L	mãe		0.000000
+L	mãe	123	0.000000
+L	mãe	que você se vai	0.000000
+L	mãe	Ô Zé, vem cá	0.000000
+L	mãe	a pedra caiu	0.000000
+L	mãe	mais tarde os pais	0.000000
+L	mãe	o migel	0.000000
+L	mãe	Kely!	0.000000
+L	mãe	José, vem	0.000000
+L	mãe	a vovó	0.000000
+L	mãe	guerra	0.000000
+G	Pedro	pedro|pedru|pidro|pidru
+L	Pedro	Oi!	0.000000
+L	Pedro	Oiii, tudo bem?	0.000000
+L	Pedro	Foi ontem que ele chegou.	0.000000
+L	Pedro	dois	0.000000
+L	Pedro	Ei, você!	0.000000
+L	Pedro	Ô filipe, vem cá.	0.000000
+L	Pedro	Ela abriu a janela do quarto.	0.000000
+L	Pedro	O Gabrieu disse que vem.	0.285714
+L	Pedro	Crispinho!	0.222222
+L	Pedro	Cri-spin!	0.000000
+L	Pedro	rafaeu	0.166667
+L	Pedro	ei tais	0.000000
+L	Pedro	O João saiu	0.000000
+L	Pedro	conseisao	0.222222
+L	Pedro	Cauã	0.000000
+L	Pedro	Ana Clara, vem	0.000000
+L	Pedro	guilerme	0.142857
+L	Pedro		0.000000
+L	Pedro	123	0.000000
+L	Pedro	que você se vai	0.000000
+L	Pedro	Ô Zé, vem cá	0.000000
+L	Pedro	a pedra caiu	0.000000
+L	Pedro	mais tarde os pais	0.000000
+L	Pedro	o migel	0.200000
+L	Pedro	Kely!	0.200000
+L	Pedro	José, vem	0.000000
+L	Pedro	a vovó	0.000000
+L	Pedro	guerra	0.000000
+G	Caio	caio|caiu|caeo|caeu
+L	Caio	Oi!	0.000000
+L	Caio	Oiii, tudo bem?	0.000000
+L	Caio	Foi ontem que ele chegou.	0.000000
+L	Caio	dois	0.000000
+L	Caio	Ei, você!	0.000000
+L	Caio	Ô filipe, vem cá.	0.000000
+L	Caio	Ela abriu a janela do quarto.	0.000000
+L	Caio	O Gabrieu disse que vem.	0.000000
+L	Caio	Crispinho!	0.000000
+L	Caio	Cri-spin!	0.000000
+L	Caio	rafaeu	0.000000
+L	Caio	ei tais	0.000000
+L	Caio	O João saiu	0.000000
+L	Caio	conseisao	0.000000
+L	Caio	Cauã	0.000000
+L	Caio	Ana Clara, vem	0.000000
+L	Caio	guilerme	0.000000
+L	Caio		0.000000
+L	Caio	123	0.000000
+L	Caio	que você se vai	0.000000
+L	Caio	Ô Zé, vem cá	0.000000
+L	Caio	a pedra caiu	1.000000
+L	Caio	mais tarde os pais	0.000000
+L	Caio	o migel	0.000000
+L	Caio	Kely!	0.000000
+L	Caio	José, vem	0.000000
+L	Caio	a vovó	0.000000
+L	Caio	guerra	0.000000
+G	Miguel	miguel|meguel|miguil|migoel
+L	Miguel	Oi!	0.200000
+L	Miguel	Oiii, tudo bem?	0.333333
+L	Miguel	Foi ontem que ele chegou.	0.400000
+L	Miguel	dois	0.000000
+L	Miguel	Ei, você!	0.200000
+L	Miguel	Ô filipe, vem cá.	0.222222
+L	Miguel	Ela abriu a janela do quarto.	0.285714
+L	Miguel	O Gabrieu disse que vem.	0.400000
+L	Miguel	Crispinho!	0.222222
+L	Miguel	Cri-spin!	0.142857
+L	Miguel	rafaeu	0.333333
+L	Miguel	ei tais	0.200000
+L	Miguel	O João saiu	0.200000
+L	Miguel	conseisao	0.222222
+L	Miguel	Cauã	0.166667
+L	Miguel	Ana Clara, vem	0.200000
+L	Miguel	guilerme	0.285714
+L	Miguel		0.000000
+L	Miguel	123	0.000000
+L	Miguel	que você se vai	0.333333
+L	Miguel	Ô Zé, vem cá	0.200000
+L	Miguel	a pedra caiu	0.200000
+L	Miguel	mais tarde os pais	0.222222
+L	Miguel	o migel	0.833333
+L	Miguel	Kely!	0.166667
+L	Miguel	José, vem	0.200000
+L	Miguel	a vovó	0.000000
+L	Miguel	guerra	0.333333
+G	Kelly	kelly|kelli|celly|kely|killy|kelle|celli|keli|killi
+L	Kelly	Oi!	0.000000
+L	Kelly	Oiii, tudo bem?	0.000000
+L	Kelly	Foi ontem que ele chegou.	0.000000
+L	Kelly	dois	0.000000
+L	Kelly	Ei, você!	0.000000
+L	Kelly	Ô filipe, vem cá.	0.000000
+L	Kelly	Ela abriu a janela do quarto.	0.000000
+L	Kelly	O Gabrieu disse que vem.	0.142857
+L	Kelly	Crispinho!	0.222222
+L	Kelly	Cri-spin!	0.285714
+L	Kelly	rafaeu	0.000000
+L	Kelly	ei tais	0.000000
+L	Kelly	O João saiu	0.000000
+L	Kelly	conseisao	0.222222
+L	Kelly	Cauã	0.400000
+L	Kelly	Ana Clara, vem	0.000000
+L	Kelly	guilerme	0.285714
+L	Kelly		0.000000
+L	Kelly	123	0.000000
+L	Kelly	que você se vai	0.000000
+L	Kelly	Ô Zé, vem cá	0.000000
+L	Kelly	a pedra caiu	0.000000
+L	Kelly	mais tarde os pais	0.000000
+L	Kelly	o migel	0.000000
+L	Kelly	Kely!	1.000000
+L	Kelly	José, vem	0.000000
+L	Kelly	a vovó	0.000000
+L	Kelly	guerra	0.000000
+G	Vovó	vovó|vovo|vovu|vuvo|vuvu
+L	Vovó	Oi!	0.000000
+L	Vovó	Oiii, tudo bem?	0.000000
+L	Vovó	Foi ontem que ele chegou.	0.000000
+L	Vovó	dois	0.000000
+L	Vovó	Ei, você!	0.000000
+L	Vovó	Ô filipe, vem cá.	0.000000
+L	Vovó	Ela abriu a janela do quarto.	0.000000
+L	Vovó	O Gabrieu disse que vem.	0.000000
+L	Vovó	Crispinho!	0.000000
+L	Vovó	Cri-spin!	0.000000
+L	Vovó	rafaeu	0.000000
+L	Vovó	ei tais	0.000000
+L	Vovó	O João saiu	0.000000
+L	Vovó	conseisao	0.000000
+L	Vovó	Cauã	0.000000
+L	Vovó	Ana Clara, vem	0.000000
+L	Vovó	guilerme	0.000000
+L	Vovó		0.000000
+L	Vovó	123	0.000000
+L	Vovó	que você se vai	0.000000
+L	Vovó	Ô Zé, vem cá	0.000000
+L	Vovó	a pedra caiu	0.000000
+L	Vovó	mais tarde os pais	0.000000
+L	Vovó	o migel	0.000000
+L	Vovó	Kely!	0.000000
+L	Vovó	José, vem	0.000000
+L	Vovó	a vovó	1.000000
+L	Vovó	guerra	0.000000

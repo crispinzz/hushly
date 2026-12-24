@@ -44,6 +44,8 @@ object Engine {
         private set
     @Volatile var vosk: Model? = null
         private set
+    @Volatile var lexicon: Lexicon? = null
+        private set
     var loaded by mutableStateOf(false)
         private set
     var modelError by mutableStateOf<String?>(null)
@@ -143,6 +145,7 @@ object Engine {
                 copy("model-pt")
                 done.createNewFile()
             }
+            lexicon = Lexicon(ctx.assets).also { Whisper.lexicon = it }
             vosk = Model(dir.path)
             asr = Whisper.whisper(ctx.assets)
         } catch (e: Throwable) {

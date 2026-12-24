@@ -2,9 +2,15 @@ package app.hushly
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import java.io.File
+
+private val lexicon by lazy { Lexicon { File("src/main/assets/vocabulario.txt").inputStream() } }
 
 class LikenessTest {
+    @Before fun carregar() { Whisper.lexicon = lexicon }
+
     private val SIMILAR = 0.72f
 
     @Test fun grafiasQueSoamIgual() {
@@ -31,6 +37,15 @@ class LikenessTest {
     @Test fun palavraCurtaSoIgual() {
         for (t in listOf("Oi!", "Oiii, tudo bem?", "ele disse oi")) assertTrue(t, Whisper.likeness("oi", t) == 1f)
         for (t in listOf("foi ontem", "dois", "boi", "ei", "depois")) assertTrue(t, Whisper.likeness("oi", t) < 0.6f)
+    }
+
+    /** Disparos falsos encontrados na medição de 24/12/2026. */
+    @Test fun palavraParecidaNaoEChamado() {
+        for ((w, t) in listOf("Zé" to "que você se vai", "Thaís" to "mais tarde os pais", "Pedro" to "a pedra caiu",
+            "Caio" to "eu saio", "Gabriel" to "ela abriu a porta", "Felipe" to "feliz natal", "oi" to "coitado"))
+            assertTrue("$w em '$t'", Whisper.likeness(w, t) < SIMILAR)
+        for ((w, t) in listOf("Zé" to "Ô Zé, vem cá", "José" to "José, vem", "joao" to "João!", "mae" to "mãe", "Gabriel" to "gabrieu"))
+            assertTrue("$w em '$t'", Whisper.likeness(w, t) >= SIMILAR)
     }
 
     /** Casos gerados por tools/treino/paridade.py: o Python que mede e o Kotlin do app têm de concordar. */

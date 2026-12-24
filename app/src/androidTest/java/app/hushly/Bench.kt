@@ -19,6 +19,7 @@ class Bench : Instrumentation() {
     override fun onStart() {
         val out = StringBuilder("\n")
         try {
+            Whisper.lexicon = Lexicon(targetContext.assets)
             val threads = 2
             // um Whisper por thread
             val asrs = ThreadLocal.withInitial { Whisper.whisper(targetContext.assets) }

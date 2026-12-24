@@ -89,30 +89,47 @@ def distance(a, b):
     return prev[len(b)]
 
 
-def _similarity(word_form, text_form, word, short_exact):
-    w = word_form.replace(" ", "")
-    if not w:
+SHORT = 3   # até este tamanho ("oi", "zé"): só a mesma grafia, sem contar acentos
+EXACT = 4   # até este tamanho ("caio"): uma letra de diferença já é outra palavra ("saio")
+MEDIUM = 5  # até este tamanho: outra palavra que existe no português não conta ("pedra" não é "pedro")
+
+_lexico = None
+
+
+def lexico():
+    """Palavras do português que o Vosk conhece, sem acentos (vocabulario.py)."""
+    global _lexico
+    if _lexico is None:
+        with open(os.path.join(ASSETS, "vocabulario.txt"), encoding="utf-8") as f:
+            _lexico = {squash(l.rstrip("\n").split("\t")[1]) for l in f}
+    return _lexico
+
+
+def likeness(word, text):
+    sw, pw = squash(word).replace(" ", ""), phonetic_key(word).replace(" ", "")
+    st = [x for x in squash(text).split(" ") if x]
+    # a chave de cada palavra na mesma posição da grafia, para comparar os dois lados juntos
+    pt = [x for x in phonetic_key(text).split(" ") if x]
+    if not sw:
         return 0.0
-    t = [x for x in text_form.split(" ") if x]
-    most = word.count(" ") + 2
+    most = word.strip().count(" ") + 2
     best = 0.0
-    for i in range(len(t)):
-        for k in range(1, most + 1):
-            if i + k <= len(t):
-                x = "".join(t[i:i + k])
-                if short_exact and len(w) <= SHORT:
-                    best = max(best, 1.0 if x == w else 0.0)
-                else:
-                    best = max(best, 1 - distance(w, x) / max(len(w), len(x)))
+    for form, toks, sound in ((sw, st, False), (pw, pt, True)):
+        if not form or (sound and len(sw) <= SHORT):
+            continue
+        for i in range(len(toks)):
+            for k in range(1, most + 1):
+                if i + k > len(toks):
+                    break
+                x = "".join(toks[i:i + k])
+                if x == form:
+                    return 1.0
+                if len(form) <= EXACT:
+                    continue
+                if len(sw) <= MEDIUM and len(st) == len(pt) and any(t in lexico() for t in st[i:i + k]):
+                    continue
+                best = max(best, 1 - distance(form, x) / max(len(form), len(x)))
     return best
-
-
-SHORT = 3  # palavras-chave curtas: só igualdade exata, como no Kotlin
-
-
-def likeness(word, text, short_exact=True):
-    return max(_similarity(squash(word), squash(text), word, short_exact),
-               _similarity(phonetic_key(word), phonetic_key(text), word, short_exact))
 
 
 GHOSTS = ["legenda", "inscrev", "obrigado por assistir", "amara.org", "transcri"]
@@ -203,13 +220,13 @@ def run_whisper(asr, pcm, cfg):
     return out
 
 
-def whisper_hits(texts, words, similar=0.72, short_exact=True):
+def whisper_hits(texts, words, similar=0.72):
     """Quantos chamados o app emitiria a partir das transcrições (mesma regra de Whisper.handle)."""
     hits, called_in = [], -1
     for text, early, seg in texts:
         if not text or any(g in text.lower() for g in GHOSTS):
             continue
-        word = next((w for w in words if likeness(w, text, short_exact) >= similar), None)
+        word = next((w for w in words if likeness(w, text) >= similar), None)
         if early:
             if word and called_in != seg:
                 called_in = seg
@@ -290,7 +307,6 @@ def run_vosk(pcm, words, cfg):
     hits_n, suspect, wait, floor = 0, None, 0, 1000.0
     HOLD, TAIL, COOLDOWN = cfg.get("hold", 3), 6, 12
     similar = cfg.get("vosk_similar", 0.6)
-    short_exact = cfg.get("short_exact", True)
     out = []
     for i in range(0, len(pcm) - BLOCK + 1, BLOCK):
         loud, rms = gain.apply(pcm[i:i + BLOCK])
@@ -313,7 +329,7 @@ def run_vosk(pcm, words, cfg):
         checker.AcceptWaveform(recent.tobytes())
         alts = json.loads(checker.FinalResult()).get("alternatives", [])
         texts = [a["text"] for a in alts if a.get("text", "").strip()]
-        ok = bool(texts) and max(likeness(s, t, short_exact) for t in texts) >= similar
+        ok = bool(texts) and max(likeness(s, t) for t in texts) >= similar
         if ok:
             out.append(s)
             spot.Reset()
