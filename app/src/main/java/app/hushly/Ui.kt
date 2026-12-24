@@ -227,7 +227,7 @@ fun HomeScreen(onToggle: () -> Unit, onWords: () -> Unit, onAmbient: () -> Unit)
     Screen {
         Column(Modifier.padding(start = 17.u, top = 14.u, end = 17.u)) {
             T(
-                if (called != null) "Te chamaram" else if (Engine.listening) "Ouvindo" else "Hushly", 35,
+                if (called != null) "Te chamaram" else if (Engine.listening) "Ouvindo" else if (Engine.armed) "Esperando música" else "Hushly", 35,
                 if (called != null) Accent else Ink, FontWeight.Bold, tracking = -0.03,
             )
             T(
