@@ -286,7 +286,7 @@ class ListenService : Service() {
         val rec = AudioRecord(
             if (echo) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION,
             RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
-            maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), RATE * 4)
+            maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), RATE * 2 * 8) // 8 s: em celular lento, conferir uma suspeita demora
         )
         private var canceler: AcousticEchoCanceler? = null
         private var agc: AutomaticGainControl? = null
