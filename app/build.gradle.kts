@@ -15,6 +15,8 @@ android {
         testInstrumentationRunner = "app.hushly.Bench"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
+    // o app só usa a ponte JNI do sherpa-onnx
+    packaging { jniLibs { excludes += listOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so") } }
     buildFeatures { compose = true }
     androidResources { noCompress += "onnx" }
     compileOptions {
