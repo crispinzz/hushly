@@ -80,12 +80,13 @@ class Spotter(
         return s
     }
 
-    /** O vocabulário completo também ouviu a palavra? */
+    /** O vocabulário completo também ouviu a palavra? Palavras curtas cabem dentro de outras: têm de ser a melhor hipótese. */
     private fun confirm(word: String): Boolean {
         checker.reset()
         checker.acceptWaveForm(recent, recent.size)
         val alt = JSONObject(checker.finalResult).optJSONArray("alternatives") ?: return false
-        return (0 until alt.length()).any {
+        val options = if (Whisper.squash(word).length <= Whisper.SHORT) 1 else OPTIONS
+        return (0 until minOf(options, alt.length())).any {
             Whisper.likeness(word, alt.getJSONObject(it).optString("text")) >= Whisper.SIMILAR
         }
     }
