@@ -137,7 +137,7 @@ fun LoadingScreen(onDone: () -> Unit) {
             .getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
     }
     val volume = remember { Engine.volumePercent() }
-    val date = now().format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM, HH:mm", Locale.forLanguageTag("pt-BR")))
+    val date = now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d, HH:mm", Locale.ENGLISH))
         .replaceFirstChar { it.uppercase() }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -169,21 +169,21 @@ fun LoadingScreen(onDone: () -> Unit) {
                 Spacer(Modifier.height(5.u))
                 T(date, 16, Warm)
                 Spacer(Modifier.weight(0.8f))
-                T("Preparando a escuta", 14, Warm)
+                T("Getting ready to listen", 14, Warm)
                 T("${(shown * 100).toInt()}%", 88, Warm, FontWeight.Light, tracking = -0.06)
                 Row(horizontalArrangement = Arrangement.spacedBy(20.u)) {
-                    T("Voz offline", 14, Warm)
-                    T("Português", 14, Warm)
+                    T("Offline voice", 14, Warm)
+                    T("Portuguese", 14, Warm)
                 }
                 Spacer(Modifier.height(30.u))
                 Row(Modifier.width(306.u).clip(RoundedCornerShape(22.u)).background(Color(0x66FFFFFF)).padding(vertical = 15.u)) {
-                    Stat("$charge%", "Bateria") { batteryIcon(Warm) }
+                    Stat("$charge%", "Battery") { batteryIcon(Warm) }
                     Stat("$volume%", "Volume") { speakerIcon(Warm) }
-                    Stat("${Engine.words.count { it.on }}", "Palavras ativas") { waveIcon(Warm) }
+                    Stat("${Engine.words.count { it.on }}", "Active words") { waveIcon(Warm) }
                 }
                 Spacer(Modifier.height(24.u))
                 Row(Modifier.clip(CircleShape).background(Color(0x99FFF6EA)).padding(horizontal = 18.u, vertical = 10.u)) {
-                    T(if (Engine.loaded) Engine.modelError ?: "Tudo pronto" else "Carregando voz", 15, Warm)
+                    T(if (Engine.loaded) Engine.modelError ?: "All set" else "Loading voice", 15, Warm)
                 }
                 Spacer(Modifier.weight(1f))
                 Canvas(Modifier.size(86.u)) {
@@ -197,7 +197,7 @@ fun LoadingScreen(onDone: () -> Unit) {
                     personWave(Color.White)
                 }
                 Spacer(Modifier.height(16.u))
-                T("Ouvindo por você", 17, Color.White)
+                T("Listening for you", 17, Color.White)
                 Spacer(Modifier.height(34.u))
             }
         }
@@ -228,22 +228,22 @@ fun HomeScreen(onToggle: () -> Unit, onOff: () -> Unit, onWords: () -> Unit, onA
     Screen {
         Column(Modifier.padding(start = 17.u, top = 14.u, end = 17.u)) {
             T(
-                if (called != null) "Te chamaram" else if (Engine.listening) "Ouvindo" else if (Engine.armed) "Esperando música" else "Hushly", 35,
+                if (called != null) "Someone called you" else if (Engine.listening) "Listening" else if (Engine.armed) "Waiting for music" else "Hushly", 35,
                 if (called != null) Accent else Ink, FontWeight.Bold, tracking = -0.03,
             )
             T(
                 Engine.message ?: when {
                     called != null -> "“$called”"
-                    active.isEmpty() -> "Escolher palavra"
-                    else -> if (',' in active) "Palavras: $active" else "Palavra: $active"
+                    active.isEmpty() -> "Choose a word"
+                    else -> if (',' in active) "Words: $active" else "Word: $active"
                 }, 35, Grey, FontWeight.Bold, tracking = -0.03,
-                modifier = Modifier.offset(y = (-7).u).tap("Escolher palavra-chave") { if (Engine.words.isEmpty()) adding = true else onWords() },
+                modifier = Modifier.offset(y = (-7).u).tap("Choose a keyword") { if (Engine.words.isEmpty()) adding = true else onWords() },
             )
         }
         DotClock(time, called != null, Modifier.fillMaxWidth().weight(1f))
         Spacer(Modifier.height(8.u))
         Row(Modifier.fillMaxWidth().padding(horizontal = 5.u), Arrangement.SpaceBetween) {
-            Canvas(Modifier.size(191.u).tap("Abrir palavras e ajustes", onWords)) {
+            Canvas(Modifier.size(191.u).tap("Open words and settings", onWords)) {
                 dial()
                 clockHands(time)
             }
@@ -252,21 +252,21 @@ fun HomeScreen(onToggle: () -> Unit, onOff: () -> Unit, onWords: () -> Unit, onA
                 Arrangement.SpaceBetween,
             ) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    Orb(Color(0xFFADA18F), "Testar chamado", null, { Engine.trigger("teste") }) { ring() }
-                    Orb(Color(0xFFAFA7FB), "Pausar em vez de abaixar", Engine.pauseMode, Engine::togglePause) {
+                    Orb(Color(0xFFADA18F), "Test a call", null, { Engine.trigger("test") }) { ring() }
+                    Orb(Color(0xFFAFA7FB), "Pause instead of lowering", Engine.pauseMode, Engine::togglePause) {
                         if (Engine.pauseMode) pauseIcon() else duckIcon()
                     }
                 }
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    Orb(Color(0xFF7B9C8C), "Vibrar ao ser chamado", Engine.vibrate, Engine::toggleVibrate) { vibrateIcon() }
-                    Orb(Color(0xFFFF9FEF), "Ouvir ao redor pelo microfone do celular", Engine.relay, Engine::toggleRelay) { spark() }
+                    Orb(Color(0xFF7B9C8C), "Vibrate when called", Engine.vibrate, Engine::toggleVibrate) { vibrateIcon() }
+                    Orb(Color(0xFFFF9FEF), "Hear around you through the phone's microphone", Engine.relay, Engine::toggleRelay) { spark() }
                 }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.u, vertical = 12.u), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            RoundButton("Adicionar palavra", { adding = true }) { keyboardIcon() }
-            Halftone(Engine.listening, if (Engine.listening) "Parar de ouvir" else "Começar a ouvir", onToggle, onOff)
-            RoundButton("Ver o que ele ouve", onAmbient) { squareRing() }
+            RoundButton("Add a word", { adding = true }) { keyboardIcon() }
+            Halftone(Engine.listening, if (Engine.listening) "Stop listening" else "Start listening", onToggle, onOff)
+            RoundButton("See what it hears", onAmbient) { squareRing() }
         }
     }
     if (adding) WordDialog(null) { adding = false }
@@ -275,7 +275,7 @@ fun HomeScreen(onToggle: () -> Unit, onOff: () -> Unit, onWords: () -> Unit, onA
 /** [on] nulo = botão de ação, sem estado ligado/desligado. */
 @Composable
 private fun Orb(color: Color, label: String, on: Boolean?, onClick: () -> Unit, icon: DrawScope.() -> Unit) {
-    val state = when (on) { null -> ""; true -> ", ligado"; false -> ", desligado" }
+    val state = when (on) { null -> ""; true -> ", on"; false -> ", off" }
     Canvas(Modifier.size(75.u).tap(label + state, onClick)) {
         drawCircle(color)
         icon()
@@ -300,7 +300,7 @@ private fun Halftone(on: Boolean, label: String, onClick: () -> Unit, onHold: ()
     Canvas(
         Modifier.size(124.u, 58.u).semantics { contentDescription = label }.combinedClickable(
             remember { MutableInteractionSource() }, null, role = Role.Button,
-            onLongClickLabel = "Desligar de vez", onLongClick = onHold, onClick = onClick,
+            onLongClickLabel = "Turn off completely", onLongClick = onHold, onClick = onClick,
         )
     ) {
         val b = size.height * 0.055f
@@ -361,8 +361,8 @@ fun WordsScreen(onBack: () -> Unit) {
     var adding by remember { mutableStateOf(false) }
     Screen {
         Row(Modifier.fillMaxWidth().padding(start = 17.u, top = 14.u, end = 8.u), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            T("Palavras", 35, Ink, FontWeight.Bold, tracking = -0.03)
-            Canvas(Modifier.size(48.u).tap("Voltar", onBack)) {
+            T("Words", 35, Ink, FontWeight.Bold, tracking = -0.03)
+            Canvas(Modifier.size(48.u).tap("Back", onBack)) {
                 val w = size.width * 0.16f
                 val path = Path().apply {
                     moveTo(center.x - w, center.y - w / 2)
@@ -373,13 +373,13 @@ fun WordsScreen(onBack: () -> Unit) {
             }
         }
         T(
-            Engine.message ?: if (Engine.pauseMode) "Modo pausar ligado" else "Ao te chamarem, música em ${Engine.duckPercent}%",
+            Engine.message ?: if (Engine.pauseMode) "Pause mode is on" else "When called, music drops to ${Engine.duckPercent}%",
             17, Color(0xFF6A6F6E), modifier = Modifier.padding(start = 17.u),
         )
         Box(Modifier.fillMaxWidth().weight(1f), Alignment.Center) {
             Canvas(
                 Modifier.padding(vertical = 6.u).sizeIn(maxWidth = 358.u, maxHeight = 358.u).aspectRatio(1f)
-                    .semantics { contentDescription = "Volume durante o chamado: ${Engine.duckPercent}%" }
+                    .semantics { contentDescription = "Volume during a call: ${Engine.duckPercent}%" }
                     .pointerInput(Unit) {
                         detectDragGestures { change, _ ->
                             change.consume()
@@ -403,17 +403,17 @@ fun WordsScreen(onBack: () -> Unit) {
             Engine.words.forEach { w ->
                 Column(
                     Modifier.size(172.u, 226.u).clip(RoundedCornerShape(22.u)).background(Plate)
-                        .tap("Editar ${w.text}") { editing = w.text }.padding(11.u)
+                        .tap("Edit ${w.text}") { editing = w.text }.padding(11.u)
                 ) {
                     Box(
                         Modifier.size(49.u).clip(CircleShape).background(if (w.on) Ink else Grey)
-                            .tap(if (w.on) "Desativar ${w.text}" else "Ativar ${w.text}") { Engine.toggleWord(w.text) },
+                            .tap(if (w.on) "Turn off ${w.text}" else "Turn on ${w.text}") { Engine.toggleWord(w.text) },
                         Alignment.Center,
                     ) {
                         T(if (w.on) "ON" else "OFF", 13, Color.White, FontWeight.Bold, tracking = 0.0)
                     }
                     Spacer(Modifier.weight(1f))
-                    T("Palavra-chave", 16, Grey)
+                    T("Keyword", 16, Grey)
                     T(
                         w.text.replaceFirstChar { it.uppercase() },
                         if (w.text.length <= 7) 42 else if (w.text.length <= 11) 27 else 20,
@@ -423,7 +423,7 @@ fun WordsScreen(onBack: () -> Unit) {
             }
             val corner = 22.u
             Column(
-                Modifier.size(172.u, 226.u).clip(RoundedCornerShape(corner)).tap("Adicionar palavra") { adding = true }
+                Modifier.size(172.u, 226.u).clip(RoundedCornerShape(corner)).tap("Add a word") { adding = true }
                     .drawBehind {
                         drawRoundRect(Grey, cornerRadius = CornerRadius(corner.toPx()), style = Stroke(1.5.dp.toPx(),
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))))
@@ -433,14 +433,14 @@ fun WordsScreen(onBack: () -> Unit) {
                     T("+", 26, Color.White, FontWeight.Bold, tracking = 0.0)
                 }
                 Spacer(Modifier.weight(1f))
-                T("Mais um nome?", 16, Grey)
-                T("Adicionar", 34, Ink, tracking = -0.05)
+                T("One more name?", 16, Grey)
+                T("Add", 34, Ink, tracking = -0.05)
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.u, vertical = 26.u), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            RoundButton("Testar chamado", { Engine.trigger("teste"); Engine.say("Testando") }) { playIcon() }
+            RoundButton("Test a call", { Engine.trigger("test"); Engine.say("Testing") }) { playIcon() }
             HoldRuler()
-            RoundButton("Adicionar palavra", { adding = true }) {
+            RoundButton("Add a word", { adding = true }) {
                 val r = size.width * 0.1f
                 val s = size.width * 0.03f
                 drawLine(Ink, center - Offset(r, 0f), center + Offset(r, 0f), s)
@@ -459,7 +459,7 @@ private fun HoldRuler() {
     val style = TextStyle(color = Color.White, fontSize = 17.us, letterSpacing = (-0.03).em)
     Canvas(
         Modifier.size(232.u, 57.u).clip(CircleShape).background(Ink)
-            .semantics { contentDescription = "A música volta após ${Engine.holdSeconds} segundos" }
+            .semantics { contentDescription = "Music returns after ${Engine.holdSeconds} seconds" }
             .pointerInput(Unit) {
                 var pos = 0f
                 detectHorizontalDragGestures(onDragStart = { pos = Engine.holdSeconds.toFloat() }) { c, dx ->
@@ -482,7 +482,7 @@ private fun HoldRuler() {
         drawLine(Accent, Offset(center.x, 0f), Offset(center.x, size.height), 2.dp.toPx())
         val t = measurer.measure("$cur s", style)
         drawText(t, topLeft = Offset(center.x + step, center.y - t.size.height / 2f))
-        val v = measurer.measure("volta em", style.copy(color = Color(0xFF8A8A8A)))
+        val v = measurer.measure("back in", style.copy(color = Color(0xFF8A8A8A)))
         drawText(v, topLeft = Offset(center.x - step - v.size.width, center.y - v.size.height / 2f))
     }
 }
@@ -500,22 +500,22 @@ private fun WordDialog(old: String?, onClose: () -> Unit) {
     Dialog(onClose) {
         CompositionLocalProvider(LocalU provides unit) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Plate).padding(22.dp)) {
-                T(error ?: if (old == null) "Nome ou apelido que te chama" else "Editar palavra-chave", 17, if (error != null) Color(0xFFB92C0C) else Color(0xFF6A6F6E))
+                T(error ?: if (old == null) "A name or nickname you answer to" else "Edit keyword", 17, if (error != null) Color(0xFFB92C0C) else Color(0xFF6A6F6E))
                 BasicTextField(
                     text, { text = it.take(24); error = null },
                     Modifier.fillMaxWidth().padding(vertical = 14.dp).focusRequester(focus)
-                        .semantics { contentDescription = "Palavra-chave" },
+                        .semantics { contentDescription = "Keyword" },
                     textStyle = TextStyle(color = Ink, fontSize = 34.us, letterSpacing = (-0.04).em),
                     singleLine = true, cursorBrush = SolidColor(Accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions { save() },
                 )
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    Pill(if (old == null) "Cancelar" else "Excluir", Faint) {
+                    Pill(if (old == null) "Cancel" else "Delete", Faint) {
                         if (old != null) Engine.removeWord(old)
                         onClose()
                     }
-                    Pill("Salvar", Accent) { save() }
+                    Pill("Save", Accent) { save() }
                 }
             }
         }
@@ -544,8 +544,8 @@ fun AmbientScreen(onToggle: () -> Unit, onOff: () -> Unit, onBack: () -> Unit) {
     }
     Screen {
         Row(Modifier.fillMaxWidth().padding(start = 17.u, top = 14.u, end = 8.u), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            T("Ao redor", 35, Ink, FontWeight.Bold, tracking = -0.03)
-            Canvas(Modifier.size(48.u).tap("Voltar", onBack)) {
+            T("Around you", 35, Ink, FontWeight.Bold, tracking = -0.03)
+            Canvas(Modifier.size(48.u).tap("Back", onBack)) {
                 val w = size.width * 0.16f
                 val path = Path().apply {
                     moveTo(center.x - w, center.y - w / 2)
@@ -556,7 +556,7 @@ fun AmbientScreen(onToggle: () -> Unit, onOff: () -> Unit, onBack: () -> Unit) {
             }
         }
         T(
-            Engine.message ?: if (Engine.listening) "Nada fica salvo" else "Toque para ouvir", 35, Grey, FontWeight.Bold,
+            Engine.message ?: if (Engine.listening) "Nothing is saved" else "Tap to listen", 35, Grey, FontWeight.Bold,
             tracking = -0.03, modifier = Modifier.padding(start = 17.u).offset(y = (-7).u),
         )
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -567,12 +567,12 @@ fun AmbientScreen(onToggle: () -> Unit, onOff: () -> Unit, onBack: () -> Unit) {
                 }
                 val partial = Engine.partial
                 if (partial.isNotBlank()) T(partial, 24, Grey, modifier = Modifier.padding(horizontal = 17.u, vertical = 4.u))
-                else if (Engine.heard.isEmpty()) T(if (Engine.listening) "Silêncio…" else "", 24, Faint, modifier = Modifier.padding(horizontal = 17.u))
+                else if (Engine.heard.isEmpty()) T(if (Engine.listening) "Silence…" else "", 24, Faint, modifier = Modifier.padding(horizontal = 17.u))
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.u, vertical = 12.u), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Spacer(Modifier.size(58.u))
-            Halftone(Engine.listening, if (Engine.listening) "Parar de ouvir" else "Começar a ouvir", onToggle, onOff)
+            Halftone(Engine.listening, if (Engine.listening) "Stop listening" else "Start listening", onToggle, onOff)
             Spacer(Modifier.size(58.u))
         }
     }

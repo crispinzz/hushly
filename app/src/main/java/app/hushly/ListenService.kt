@@ -64,13 +64,13 @@ class ListenService : Service() {
             val nm = c.getSystemService(NotificationManager::class.java)
             nm.deleteNotificationChannel("listen") // canal antigo: a importância de um canal criado não muda
             nm.createNotificationChannel(
-                NotificationChannel("active", "Escuta ativa", NotificationManager.IMPORTANCE_HIGH).apply {
+                NotificationChannel("active", "Listening", NotificationManager.IMPORTANCE_HIGH).apply {
                     setSound(null, null) // aparece na tela sem interromper a música
                     enableVibration(false)
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 }
             )
-            nm.createNotificationChannel(NotificationChannel("ready", "Esperando música", NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel("ready", "Waiting for music", NotificationManager.IMPORTANCE_LOW))
             return Notification.Builder(c, if (loud) "active" else "ready")
                 .setSmallIcon(R.drawable.ic_stat)
                 .setColor(0xFFF0441E.toInt())
@@ -81,8 +81,8 @@ class ListenService : Service() {
         fun askAfterBoot(c: Context) {
             val go = PendingIntent.getForegroundService(c, 5, intent(c, ARM), PendingIntent.FLAG_IMMUTABLE)
             c.getSystemService(NotificationManager::class.java).notify(
-                ID_BOOT, builder(c, true).setContentTitle("Toque para reativar o Hushly")
-                    .setContentText("Depois ele liga sozinho quando tocar música")
+                ID_BOOT, builder(c, true).setContentTitle("Tap to turn Hushly back on")
+                    .setContentText("After that it starts by itself when music plays")
                     .setContentIntent(go).setAutoCancel(true).build()
             )
         }
@@ -97,7 +97,7 @@ class ListenService : Service() {
     private var worker: Thread? = null
     private var destroyed = false
 
-    // "Parar" vale até a música parar e voltar a tocar
+    // "Stop" vale até a música parar e voltar a tocar
     private var skip = false
     private var quietAt = 0L
 
@@ -153,7 +153,7 @@ class ListenService : Service() {
         } catch (e: Exception) {
             Log.e("Fone", "foreground", e)
             // o Android matou o serviço e tentou religar com o app fechado: só um toque da pessoa libera o microfone
-            if (intent == null) askAfterBoot(this) else Engine.say("Não foi possível ouvir")
+            if (intent == null) askAfterBoot(this) else Engine.say("Could not start listening")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -180,7 +180,7 @@ class ListenService : Service() {
         wanted = false
         Engine.release()
         show(false)
-        Engine.say(if (skip) "Volta na próxima vez" else "Microfone desligado")
+        Engine.say(if (skip) "Back next time music plays" else "Microphone off")
     }
 
     /** Atualiza o botão do app e a notificação. */
@@ -208,7 +208,7 @@ class ListenService : Service() {
                 idle = listen()
             } catch (e: Throwable) {
                 Log.e("Fone", "listen", e)
-                Engine.say("Microfone indisponível")
+                Engine.say("Microphone unavailable")
                 failed = true
             } finally {
                 wake.release()
@@ -248,14 +248,14 @@ class ListenService : Service() {
         ).build()
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val b = builder(this, on)
-            .setContentTitle(if (on) "Ouvindo por você" else "Esperando música")
-            .setContentText(if (on) "A música abaixa quando alguém te chamar" else "Microfone desligado. Liga sozinho quando tocar")
+            .setContentTitle(if (on) "Listening for you" else "Waiting for music")
+            .setContentText(if (on) "The music drops when someone calls you" else "Microphone off. It turns on by itself when music plays")
             .setContentIntent(open)
             .setOngoing(true)
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-        if (on) b.addAction(action(1, "Parar", PAUSE))
-        else b.addAction(action(2, "Ouvir agora", NOW))
-        return b.addAction(action(3, "Desligar", OFF)).build()
+        if (on) b.addAction(action(1, "Stop", PAUSE))
+        else b.addAction(action(2, "Listen now", NOW))
+        return b.addAction(action(3, "Turn off", OFF)).build()
     }
 
     /** Alguma palavra ligada não existe para o Vosk. */

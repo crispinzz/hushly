@@ -164,7 +164,7 @@ object Engine {
         } catch (e: Throwable) {
             android.util.Log.e("Fone", "whisper", e)
         }
-        if (vosk == null && asr == null) modelError = "Falha ao carregar a voz"
+        if (vosk == null && asr == null) modelError = "Could not load the voice models"
         loaded = true
         asr?.let {
             try { Whisper.measure(it) } catch (e: Throwable) { android.util.Log.e("Fone", "whisper", e) }
@@ -190,9 +190,9 @@ object Engine {
     /** Salva a palavra e devolve nulo, ou devolve o motivo de não poder usá-la. */
     fun putWord(old: String?, new: String): String? {
         val t = new.lowercase().filter { it.isLetter() || it == ' ' }.trim().replace(Regex(" +"), " ")
-        if (t.isEmpty()) return "Digite uma palavra"
-        if (t.length < 2) return "Use pelo menos 2 letras"
-        if (words.any { it.text == t && it.text != old }) return "Essa palavra já existe"
+        if (t.isEmpty()) return "Type a word"
+        if (t.length < 2) return "Use at least 2 letters"
+        if (words.any { it.text == t && it.text != old }) return "That word already exists"
         saveWords(if (old == null) words + Keyword(t, true) else words.map { if (it.text == old) it.copy(text = t) else it })
         return null
     }
@@ -213,19 +213,19 @@ object Engine {
     fun togglePause() {
         pauseMode = !pauseMode
         prefs.edit().putBoolean("pause", pauseMode).apply()
-        say(if (pauseMode) "Pausar a música" else "Abaixar a música")
+        say(if (pauseMode) "Pause the music" else "Lower the music")
     }
 
     fun toggleVibrate() {
         vibrate = !vibrate
         prefs.edit().putBoolean("vibrate", vibrate).apply()
-        say(if (vibrate) "Vibração ligada" else "Vibração desligada")
+        say(if (vibrate) "Vibration on" else "Vibration off")
     }
 
     fun toggleRelay() {
         relay = !relay
         prefs.edit().putBoolean("relay", relay).apply()
-        say(if (relay) "Ouvir pelo celular" else "Só abaixar o som")
+        say(if (relay) "Hearing through the phone" else "Only lower the sound")
     }
 
     private val clearMessage = Runnable { message = null }
