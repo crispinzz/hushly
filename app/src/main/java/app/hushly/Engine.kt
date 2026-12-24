@@ -10,6 +10,7 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -34,6 +35,7 @@ class Heard(val id: Long, val text: String, val kind: Int) {
 /** Estado do app e a reação a um chamado (abaixar/pausar e depois restaurar). */
 @SuppressLint("StaticFieldLeak")
 object Engine {
+    private const val SLOW = 1100f               // ms por trecho
     private lateinit var ctx: Context
     private lateinit var prefs: SharedPreferences
     private lateinit var audio: AudioManager
@@ -45,6 +47,9 @@ object Engine {
     @Volatile var vosk: Model? = null
         private set
     @Volatile var lexicon: Lexicon? = null
+        private set
+    /** Celular lento demais para o Whisper transcrever tudo: ele só confere as suspeitas do Vosk. */
+    @Volatile var slow = false
         private set
     var loaded by mutableStateOf(false)
         private set
@@ -155,7 +160,14 @@ object Engine {
         loaded = true
         asr?.let {
             try { Whisper.measure(it) } catch (e: Throwable) { android.util.Log.e("Fone", "whisper", e) }
+            updateSpeed()
         }
+    }
+
+    /** Escolhe o modo do Whisper pela velocidade medida; a folga entre os limites evita ficar alternando. */
+    fun updateSpeed() {
+        val saving = ctx.getSystemService(PowerManager::class.java).isPowerSaveMode
+        slow = saving || Whisper.cost > if (slow) SLOW * 0.7f else SLOW
     }
 
     // ---- ajustes ----

@@ -251,6 +251,8 @@ class ListenService : Service() {
         return b.addAction(action(3, "Desligar", OFF)).build()
     }
 
+    /** Alguma palavra ligada não existe para o Vosk. */
+    private var unknown = false
     private var doubt: (String, ShortArray) -> Unit = { _, _ -> }
 
     private fun active() = Engine.words.filter { it.on }.map { it.text }
@@ -269,6 +271,7 @@ class ListenService : Service() {
     private fun newSpotter(): Spotter? {
         val model = Engine.vosk ?: return null
         val spellings = Engine.lexicon?.spellings(active()) ?: return null
+        unknown = spellings.values.any { it.isEmpty() }
         val alias = LinkedHashMap<String, String>()
         for ((w, forms) in spellings) for (f in forms) alias.putIfAbsent(f, w)
         return if (alias.isEmpty()) null else Spotter(model, alias) { word, pcm -> doubt(word, pcm) }
@@ -352,6 +355,7 @@ class ListenService : Service() {
                     // durante um chamado a música pode estar pausada pelo próprio app
                     if (audio.isMusicActive || Engine.calledBy != null || (Engine.watching && Engine.visible)) neededAt = now
                     if (now - neededAt > SILENCE && now > manualUntil) return true
+                    Engine.updateSpeed()
                     val playing = Engine.speakerPlaying()
                     if (playing) playedAt = now
                     // só volta ao som cru após 5 s sem música, para não ficar alternando entre faixas
@@ -395,6 +399,8 @@ class ListenService : Service() {
                     Engine.trigger(it)
                     if (watching) Engine.hear(it, Heard.CALLED)
                 }
+                // o Whisper ouve tudo se o celular aguentar ou se o Vosk não conhecer alguma palavra
+                wh?.onDemand = Engine.slow && !watching && !unknown && spotter != null
                 wh?.process(buf, n, searching || watching)
                 val talking = wh?.speech == true
                 if (talking && !searching && now - spokeAt > 300) {

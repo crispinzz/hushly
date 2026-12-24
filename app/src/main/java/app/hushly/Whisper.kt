@@ -24,7 +24,8 @@ import kotlin.math.sqrt
  * 2. O Whisper transcreve cada trecho em português.
  * 3. Se o texto tiver algo parecido com uma palavra-chave, é um chamado.
  *
- * Em falas longas o trecho é transcrito a cada segundo, sem esperar a pessoa parar.
+ * Em falas longas o trecho é transcrito a cada segundo, sem esperar a pessoa parar. Em celular lento, com menos
+ * frequência; ou nunca, se [onDemand]: aí ele só confere o que o [Spotter] suspeitou e não teve certeza.
  * O áudio nunca é gravado: cada trecho é descartado depois de transcrito.
  */
 class Whisper(
@@ -167,7 +168,6 @@ class Whisper(
     )
     private val gain = Gain()
     private val jobs = LinkedBlockingDeque<Job>()
-    private val worker = if (sync) null else thread(name = "whisper") { work() }
     @Volatile private var closed = false
 
     // fala em andamento, para a checagem antecipada
@@ -177,18 +177,25 @@ class Whisper(
     private var segment = 0
     @Volatile private var calledIn = -1   // trecho em que já houve chamado, para não repetir
 
+    // por último: a thread usa tudo o que está acima
+    private val worker = if (sync) null else thread(name = "whisper") { work() }
+
+    /** Só transcreve o que vier por [check]. */
+    var onDemand = false
+
     /** Alguém está falando agora. */
     var speech = false
         private set
 
     /** Com [transcribe] falso, só acompanha se há fala. */
     fun process(buf: ShortArray, n: Int, transcribe: Boolean = true) {
-                if (!transcribe) jobs.clear()
+        val work = transcribe && !onDemand
+        if (!work) jobs.removeIf { it.suspect == null || !transcribe }
         val f = FloatArray(n)
         gain.apply(buf, f, n)
         vad.acceptWaveform(f)
         speech = vad.isSpeechDetected()
-        if (speech && transcribe) {
+        if (speech && work) {
             if (currentLen + n > current.size) {
                 System.arraycopy(current, n, current, 0, current.size - n)
                 currentLen = current.size - n
@@ -203,7 +210,7 @@ class Whisper(
             }
         }
         while (!vad.empty()) {
-            if (transcribe) submit(Job(vad.front().samples, false, segment))
+            if (work) submit(Job(vad.front().samples, false, segment))
             vad.pop()
             segment++
             currentLen = 0
