@@ -17,6 +17,9 @@ Rodar nesta pasta, com `.venv/Scripts/python -W ignore` (exceto onde indicado).
 | Treinar (salva a cada meia época) | `finetune.py --epochs 2 --lr 1e-5 --treino treino_real --valid valid_real` |
 | Exportar | `exportar.py out/epochN.pt out/ft` |
 | Comparar os motores | `bench.py data/teste_real --encoder X --decoder Y --workers 4` |
+| Extrair o vocabulário do Vosk | `vocabulario.py` |
+| Anotar as suspeitas do Vosk (uns 15 min) | `suspeitas.py dev` e `suspeitas.py teste` |
+| Comparar regras de confirmação na hora | `avaliar.py dev` |
 | Testar regras do Vosk | `regras.py data/valid_real '{"hold":2}' '{"hold":5}'` |
 | Atualizar os casos que o Kotlin confere | `paridade.py` |
 
@@ -43,7 +46,21 @@ Os números servem para comparar versões, não para prever o acerto no celular.
 
 Com tão poucos eventos, a taxa por hora é só uma indicação.
 
+## Resultados (24/12/2026)
+
+**Confirmação do Vosk**, em 1844 áudios de ajuste (85 min de negativos) e 123 de teste (15 min):
+
+| Regra | Nomes (ajuste) | Curtas (ajuste) | Falsos (ajuste) | Acertos (teste) | Falsos (teste) |
+|---|:---:|:---:|:---:|:---:|:---:|
+| 1.1: semelhança 0,6 | 184/262 | 28/36 | 78 (55/h) | 44/50 | 17 (68/h) |
+| 0,72, curta só na primeira hipótese, Whisper desempata (adotada) | 185/262 | 28/36 | 15 (11/h) | 45/50 | 0 |
+
+A regra das palavras curtas foi escolhida depois de ver um falso do teste ("coitado" → "oi"), então o zero é otimista.
+Boa parte dos negativos foi feita para confundir; no dia a dia a taxa deve ser outra.
+
+**Menos silêncio no fim do áudio do Whisper** (200 quadros em vez de 1000): 25/60 acertos contra 26/60, com 33% menos processamento.
+
 **Modelo:** o app usa o Whisper base original. A primeira rodada de treino inventava nomes em frases com ruído,
 e a segunda, com a separação corrigida, foi interrompida antes da época 1. Não há modelo treinado aprovado.
 
-**Pendente:** calibrar `HOLD` e os limiares de semelhança.
+**Pendente:** calibrar `HOLD`.
