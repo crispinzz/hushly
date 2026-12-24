@@ -30,7 +30,8 @@ import kotlin.math.sqrt
  */
 class Whisper(
     assets: AssetManager?,
-    private val asr: OfflineRecognizer,
+    /** Nulo em celular com pouca memória: só avisa quando há fala. */
+    private val asr: OfflineRecognizer?,
     private val words: () -> List<String>,
     /** Cada transcrição: o texto e a palavra-chave encontrada nele (ou nulo). Chamado na thread do Whisper. */
     private val onText: (text: String, word: String?) -> Unit,
@@ -178,7 +179,7 @@ class Whisper(
     @Volatile private var calledIn = -1   // trecho em que já houve chamado, para não repetir
 
     // por último: a thread usa tudo o que está acima
-    private val worker = if (sync) null else thread(name = "whisper") { work() }
+    private val worker = if (sync || asr == null) null else thread(name = "whisper") { work() }
 
     /** Só transcreve o que vier por [check]. */
     var onDemand = false
@@ -189,7 +190,7 @@ class Whisper(
 
     /** Com [transcribe] falso, só acompanha se há fala. */
     fun process(buf: ShortArray, n: Int, transcribe: Boolean = true) {
-        val work = transcribe && !onDemand
+        val work = transcribe && !onDemand && asr != null
         if (!work) jobs.removeIf { it.suspect == null || !transcribe }
         val f = FloatArray(n)
         gain.apply(buf, f, n)
@@ -220,6 +221,7 @@ class Whisper(
 
     /** Confere [pcm], onde o [Spotter] suspeitou de [word] sem ter certeza. Passa na frente da fila. */
     fun check(word: String, pcm: ShortArray) {
+        if (asr == null) return
         val j = Job(FloatArray(pcm.size) { pcm[it] / 32768f }, false, -1, word)
         if (sync) handle(j) else jobs.offerFirst(j)
     }
@@ -251,7 +253,7 @@ class Whisper(
 
     private fun handle(j: Job) {
         val t0 = SystemClock.elapsedRealtime()
-        val text = transcribe(asr, j.samples)
+        val text = transcribe(asr ?: return, j.samples)
         if (closed || text.isEmpty() || GHOSTS.any { text.lowercase().contains(it) }) return
         if (j.suspect != null) {
             val ok = likeness(j.suspect, text) >= SIMILAR

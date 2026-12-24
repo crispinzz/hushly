@@ -152,11 +152,16 @@ object Engine {
             }
             lexicon = Lexicon(ctx.assets).also { Whisper.lexicon = it }
             vosk = Model(dir.path)
+        } catch (e: Throwable) {
+            android.util.Log.e("Fone", "vosk", e)
+        }
+        // um motor continua servindo se o outro falhar
+        try {
             asr = Whisper.whisper(ctx.assets)
         } catch (e: Throwable) {
-            modelError = "Falha ao carregar a voz"
-            android.util.Log.e("Fone", "model", e)
+            android.util.Log.e("Fone", "whisper", e)
         }
+        if (vosk == null && asr == null) modelError = "Falha ao carregar a voz"
         loaded = true
         asr?.let {
             try { Whisper.measure(it) } catch (e: Throwable) { android.util.Log.e("Fone", "whisper", e) }

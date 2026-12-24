@@ -259,8 +259,8 @@ class ListenService : Service() {
 
     /** Segunda opinião, com o Whisper. Também alimenta a tela "Ao redor"; nada é guardado. */
     private fun newWhisper(): Whisper? {
-        val asr = Engine.asr ?: return null
-        return Whisper(assets, asr, ::active, onText = { text, word ->
+        if (!Engine.loaded) return null
+        return Whisper(assets, Engine.asr, ::active, onText = { text, word ->
             // o Whisper pode terminar uma frase depois de a escuta ser desligada
             if (word != null && wanted) Engine.trigger(word)
             if (Engine.watching) Engine.hear(text, if (word != null) Heard.CALLED else Heard.SPEECH)

@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
     private fun toggle() {
         when {
             Engine.listening -> ListenService.pause(this)
-            Engine.asr == null -> Engine.say(Engine.modelError ?: "Carregando a voz")
+            !Engine.loaded || Engine.modelError != null -> Engine.say(Engine.modelError ?: "Carregando a voz")
             Engine.words.none { it.on } -> Engine.say("Ative uma palavra")
             granted() && canNotify() -> ListenService.listenNow(this)
             else -> ask.launch(
