@@ -205,6 +205,9 @@ object Engine {
             it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_HEARING_AID
     }
 
+    /** Há som saindo pelo alto-falante do celular, que o microfone também ouviria. */
+    fun speakerPlaying() = audio.isMusicActive && !headphonesConnected()
+
     fun volumePercent() = audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 /
         audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
 

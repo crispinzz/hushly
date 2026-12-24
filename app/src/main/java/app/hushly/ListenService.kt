@@ -16,9 +16,12 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AutomaticGainControl
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import kotlin.concurrent.thread
 import kotlin.math.sqrt
@@ -123,28 +126,88 @@ class ListenService : Service() {
         }
     }
 
-    @SuppressLint("MissingPermission")
-    private fun listen() {
-        val min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+    /**
+     * O microfone, já gravando. Com [echo], o Android subtrai o que sai do alto-falante, para a letra da
+     * música não passar por alguém falando. Sem ele o som vem cru, que é melhor para ouvir de longe.
+     */
+    private inner class Mic(val echo: Boolean) : AutoCloseable {
+        @SuppressLint("MissingPermission")
         val rec = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE,
-            AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min, RATE * 4)
+            if (echo) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
+            maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), RATE * 4)
         )
+        private var canceler: AcousticEchoCanceler? = null
+        private var agc: AutomaticGainControl? = null
+        private var gate: EchoGate? = null
+
+        init {
+            try {
+                check(rec.state == AudioRecord.STATE_INITIALIZED) { "AudioRecord" }
+                if (echo && AcousticEchoCanceler.isAvailable()) canceler = try {
+                    AcousticEchoCanceler.create(rec.audioSessionId)?.also { it.enabled = true }
+                } catch (e: RuntimeException) {
+                    Log.w("Fone", "eco", e)
+                    null
+                }
+                if (echo) {
+                    // o ganho automático do sistema aumentaria a sobra da música
+                    if (AutomaticGainControl.isAvailable()) agc = try {
+                        AutomaticGainControl.create(rec.audioSessionId)?.also { it.enabled = false }
+                    } catch (e: RuntimeException) {
+                        null
+                    }
+                    gate = EchoGate()
+                }
+                // microfone do próprio celular: usar o do fone derrubaria a qualidade da música
+                getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_INPUTS)
+                    .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }?.let { rec.preferredDevice = it }
+                rec.startRecording()
+                check(rec.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "startRecording" }
+                Log.i("Fone", "microfone eco=$echo cancelador=${canceler?.enabled}")
+            } catch (e: Throwable) {
+                close()
+                throw e
+            }
+        }
+
+        /** Tira de [buf] o que for só música do alto-falante. */
+        fun clean(buf: ShortArray, n: Int) { gate?.process(buf, n) }
+
+        override fun close() {
+            gate?.close()
+            agc?.release()
+            canceler?.release()
+            rec.release()
+        }
+    }
+
+    private fun listen() {
+        var mic = Mic(Engine.speakerPlaying())
+        var checkAt = 0L
+        var playedAt = 0L
         var track: AudioTrack? = null
         var spotter: Spotter? = null
         var whisper: Whisper? = null
         var version = Engine.wordsVersion
         try {
-            check(rec.state == AudioRecord.STATE_INITIALIZED) { "AudioRecord" }
-            // microfone do próprio celular: usar o do fone derrubaria a qualidade da música
-            getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_INPUTS)
-                .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }?.let { rec.preferredDevice = it }
-            rec.startRecording()
             val buf = ShortArray(RATE / 25) // 40 ms
             while (running) {
-                val n = rec.read(buf, 0, buf.size)
+                val now = SystemClock.elapsedRealtime()
+                if (now >= checkAt) {
+                    checkAt = now + 500
+                    val playing = Engine.speakerPlaying()
+                    if (playing) playedAt = now
+                    // só volta ao som cru após 5 s sem música, para não ficar alternando entre faixas
+                    if (playing != mic.echo && (playing || now - playedAt > 5000)) {
+                        mic.close()
+                        mic = Mic(playing)
+                    }
+                }
+                val n = mic.rec.read(buf, 0, buf.size)
                 if (n < 0) error("read $n")
                 if (n == 0) continue
+                mic.clean(buf, n)
                 var sum = 0.0
                 for (i in 0 until n) sum += buf[i].toDouble() * buf[i]
                 val rms = (sqrt(sum / n) / 3000.0).coerceIn(0.0, 1.0).toFloat()
@@ -175,7 +238,7 @@ class ListenService : Service() {
             track?.release()
             spotter?.close()
             whisper?.close()
-            rec.release()
+            mic.close()
         }
     }
 
