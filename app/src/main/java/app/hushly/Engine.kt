@@ -191,6 +191,7 @@ object Engine {
     fun putWord(old: String?, new: String): String? {
         val t = new.lowercase().filter { it.isLetter() || it == ' ' }.trim().replace(Regex(" +"), " ")
         if (t.isEmpty()) return "Digite uma palavra"
+        if (t.length < 2) return "Use pelo menos 2 letras"
         if (words.any { it.text == t && it.text != old }) return "Essa palavra já existe"
         saveWords(if (old == null) words + Keyword(t, true) else words.map { if (it.text == old) it.copy(text = t) else it })
         return null
