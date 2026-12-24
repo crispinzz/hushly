@@ -175,7 +175,7 @@ class ListenService : Service() {
     private fun pauseListening() {
         // no modo pausar, a música está parada pelo próprio app e volta agora
         skip = audio.isMusicActive || Engine.calledBy != null
-        quietAt = 0L
+        quietAt = if (audio.isMusicActive) 0L else SystemClock.elapsedRealtime()
         manualUntil = 0
         wanted = false
         Engine.release()
