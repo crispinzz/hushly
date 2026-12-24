@@ -269,9 +269,7 @@ class ListenService : Service() {
         val spellings = Engine.lexicon?.spellings(active()) ?: return null
         val alias = LinkedHashMap<String, String>()
         for ((w, forms) in spellings) for (f in forms) alias.putIfAbsent(f, w)
-        return if (alias.isEmpty()) null else Spotter(model, alias) { word, ok, heard ->
-            if (Engine.watching && ok) Engine.hear(word, Heard.CALLED)
-        }
+        return if (alias.isEmpty()) null else Spotter(model, alias)
     }
 
     /**
@@ -387,7 +385,10 @@ class ListenService : Service() {
                 }
                 val sp = spotter
                 val wh = whisper ?: newWhisper().also { whisper = it }
-                sp?.process(buf, n)?.let { Engine.trigger(it) }
+                sp?.process(buf, n)?.let {
+                    Engine.trigger(it)
+                    if (Engine.watching) Engine.hear(it, Heard.CALLED)
+                }
                 wh?.process(buf, n)
                 val talking = wh?.speech == true || sp?.speech == true
                 if (talking && Engine.calledBy != null) Engine.speechHeard()

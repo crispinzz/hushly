@@ -21,11 +21,9 @@ import kotlin.math.sqrt
  * Já testado sem ganho: encurtar vogais esticadas, engrossar vozes finas e esperar o fim da palavra.
  *
  * @param alias grafias que o Vosk conhece (ver [Lexicon.spellings]) e a palavra-chave de cada uma
- * @param onCheck recebe cada suspeita: palavra, se foi confirmada e o que foi ouvido
  */
 class Spotter(
-    model: Model, private val alias: Map<String, String>, private val similar: Float = 0.6f,
-    private val onCheck: (word: String, ok: Boolean, heard: String) -> Unit = { _, _, _ -> },
+    model: Model, private val alias: Map<String, String>,
 ) : AutoCloseable {
     companion object {
         const val RATE = 16000
@@ -74,23 +72,22 @@ class Spotter(
         if (s == null || wait > 0) return null
         suspect = null
         val t0 = SystemClock.elapsedRealtime()
-        val (ok, heard) = confirm(s)
+        val ok = confirm(s)
         Log.i("Fone", "vosk suspeita confirmada=$ok em ${SystemClock.elapsedRealtime() - t0} ms")
-        onCheck(s, ok, heard)
         if (!ok) return null
         spotter.reset()
         hits = 0
         return s
     }
 
-    /** Confirma com o vocabulário completo; devolve também a hipótese mais parecida com a palavra. */
-    private fun confirm(word: String): Pair<Boolean, String> {
+    /** O vocabulário completo também ouviu a palavra? */
+    private fun confirm(word: String): Boolean {
         checker.reset()
         checker.acceptWaveForm(recent, recent.size)
-        val alt = JSONObject(checker.finalResult).optJSONArray("alternatives") ?: return false to ""
-        val texts = List(alt.length()) { alt.getJSONObject(it).optString("text") }.filter { it.isNotBlank() }
-        val best = texts.maxByOrNull { Whisper.likeness(word, it) } ?: return false to ""
-        return (Whisper.likeness(word, best) >= similar) to best
+        val alt = JSONObject(checker.finalResult).optJSONArray("alternatives") ?: return false
+        return (0 until alt.length()).any {
+            Whisper.likeness(word, alt.getJSONObject(it).optString("text")) >= Whisper.SIMILAR
+        }
     }
 
     override fun close() {

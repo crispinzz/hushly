@@ -37,7 +37,7 @@ class Whisper(
 ) : AutoCloseable {
     companion object {
         const val RATE = 16000
-        private const val SIMILAR = 0.72f      // semelhança mínima com a palavra-chave
+        const val SIMILAR = 0.72f      // semelhança mínima com a palavra-chave
         const val SHORT = 3                    // até este tamanho ("oi", "zé"): só a mesma grafia, sem contar acentos
         private const val EXACT = 4            // até este tamanho: uma letra de diferença já é outra palavra
         const val MEDIUM = 5           // até este tamanho: outra palavra que existe no português não conta
