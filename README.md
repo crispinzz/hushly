@@ -113,6 +113,7 @@ Requires JDK 17+ and Android SDK 36. Minimum supported Android version: 8.0 (API
 ## Limitations
 
 - Brand-specific ambient/transparency modes are proprietary. Instead, Hushly passes your surroundings through the phone's microphone.
+- Android does not let an app open the microphone from the background after a restart, so Hushly shows a notification and needs one tap to resume.
 - Accuracy decreases in very noisy environments and beyond roughly 6 meters.
 
 ## Acknowledgements
