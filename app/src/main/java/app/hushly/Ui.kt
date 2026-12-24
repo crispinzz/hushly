@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -488,7 +489,7 @@ private fun WordDialog(old: String?, onClose: () -> Unit) {
         error = Engine.putWord(old, text)
         if (error == null) onClose()
     }
-    val unit = minOf(LocalContext.current.resources.configuration.screenWidthDp / 394f, 1.3f).dp
+    val unit = minOf(LocalConfiguration.current.screenWidthDp / 394f, 1.3f).dp
     Dialog(onClose) {
         CompositionLocalProvider(LocalU provides unit) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Plate).padding(22.dp)) {
