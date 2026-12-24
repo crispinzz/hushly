@@ -148,7 +148,8 @@ class ListenService : Service() {
             else startForeground(ID, notification())
         } catch (e: Exception) {
             Log.e("Fone", "foreground", e)
-            Engine.say("Não foi possível ouvir")
+            // o Android matou o serviço e tentou religar com o app fechado: só um toque da pessoa libera o microfone
+            if (intent == null) askAfterBoot(this) else Engine.say("Não foi possível ouvir")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -160,7 +161,7 @@ class ListenService : Service() {
             manualUntil = SystemClock.elapsedRealtime() + MANUAL
             open()
         } else startIfPlaying()
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     private fun startIfPlaying() {
