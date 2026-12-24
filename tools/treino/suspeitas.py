@@ -20,6 +20,7 @@ BENCH = os.path.join(H.ROOT, "app", "src", "androidTest", "assets", "bench")
 MEUS = ["gabriel", "crispim", "oi"]
 OUTROS = ["felipe", "rafael", "joao", "mãe", "lucas", "ana"]
 _asr = None
+HOLD = int(os.environ.get("HOLD", 3))
 
 
 def _init():
@@ -77,7 +78,7 @@ def suspeitas(pcm, words, asr=None, hold=3):
 
 def _um(a):
     nome, tipo, cond, words, pcm = a
-    return {"nome": nome, "tipo": tipo, "cond": cond, "words": words, "secs": len(pcm) / H.RATE, "sus": suspeitas(pcm, words, _asr)}
+    return {"nome": nome, "tipo": tipo, "cond": cond, "words": words, "secs": len(pcm) / H.RATE, "sus": suspeitas(pcm, words, _asr, HOLD)}
 
 
 def itens(parte):
@@ -130,5 +131,5 @@ if __name__ == "__main__":
     print(len(it), "itens", round(sum(len(x[4]) for x in it) / H.RATE / 60, 1), "min", flush=True)
     with ProcessPoolExecutor(int(os.environ.get("W", 8)), initializer=_init) as ex:
         r = list(ex.map(_um, it, chunksize=8))
-    json.dump(r, open(os.path.join(HERE, "cache", f"suspeitas_{sys.argv[1]}.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump(r, open(os.path.join(HERE, "cache", f"suspeitas_{sys.argv[1]}{'' if HOLD == 3 else HOLD}.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(sum(len(x["sus"]) for x in r), "suspeitas em", round(time.time() - t0), "s")
