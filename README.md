@@ -105,7 +105,8 @@ The speech models are not stored in Git, because some files exceed GitHub's 100 
 | `vosk-model-small-pt-0.3` (contents) | `app/src/main/assets/model-pt/` | [Vosk models](https://alphacephei.com/vosk/models) |
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleRelease             # optimized build for your phone
+./gradlew assembleRelease -Pemulador  # also runs on the x86_64 emulator
 ```
 
 Requires JDK 17+ and Android SDK 36. Minimum supported Android version: 8.0 (API 26).
