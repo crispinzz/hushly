@@ -41,7 +41,6 @@ class EchoGate(private val margin: Float = MARGIN) : AutoCloseable {
     private var blocks = 0
     private var usual = 0f
     private var hold = 0
-    private val log = StringBuilder()
 
     /** Troca o conteúdo de [buf] pelo som filtrado. */
     fun process(buf: ShortArray, n: Int) {
@@ -68,8 +67,6 @@ class EchoGate(private val margin: Float = MARGIN) : AutoCloseable {
         played[blocks % played.size] = out
         blocks++
         val ref = played.max()
-        log.append("${mic.toInt()}/${out.toInt()} ")
-        if (blocks % 25 == 0) { Log.d("FoneNivel", "$log usual=$usual hold=$hold"); log.clear() }
         if (ref < QUIET) return true
         val leak = mic - ref
         leaks[count % HISTORY] = leak
