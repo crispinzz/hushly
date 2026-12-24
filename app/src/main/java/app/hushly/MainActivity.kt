@@ -19,17 +19,30 @@ import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
     private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (granted()) ListenService.start(this) else Engine.say("Libere o microfone")
+        if (granted()) ListenService.listenNow(this) else Engine.say("Libere o microfone")
     }
 
-    private fun granted() = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    private fun has(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+    private fun granted() = has(Manifest.permission.RECORD_AUDIO)
+
+    override fun onStart() {
+        super.onStart()
+        Engine.visible = true
+        // o Android encerrou o serviço ou o celular reiniciou: volta à prontidão
+        if (Engine.auto && !Engine.armed && granted()) ListenService.arm(this)
+    }
+
+    override fun onStop() {
+        Engine.visible = false
+        super.onStop()
+    }
 
     private fun toggle() {
         when {
-            Engine.listening -> ListenService.stop(this)
+            Engine.listening -> ListenService.pause(this)
             Engine.asr == null -> Engine.say(Engine.modelError ?: "Carregando a voz")
             Engine.words.none { it.on } -> Engine.say("Ative uma palavra")
-            granted() -> ListenService.start(this)
+            granted() -> ListenService.listenNow(this)
             else -> ask.launch(
                 if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
                 else arrayOf(Manifest.permission.RECORD_AUDIO)

@@ -13,73 +13,204 @@ import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.AutomaticGainControl
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import kotlin.concurrent.thread
 import kotlin.math.sqrt
 
-/** Ouve o microfone do celular em segundo plano. O áudio nunca é gravado nem enviado. */
+/**
+ * Fica de prontidão e só ouve o microfone enquanto toca música. O áudio nunca é gravado nem enviado.
+ *
+ * De prontidão, o microfone fica fechado e nada roda: o Android avisa quando algo começa a tocar.
+ * O serviço precisa continuar em primeiro plano, porque o Android não deixa abrir o microfone a partir do zero
+ * com o app fechado.
+ */
 class ListenService : Service() {
     companion object {
         private const val RATE = Whisper.RATE
-        private const val STOP = "stop"
-        fun start(c: Context) { c.startForegroundService(Intent(c, ListenService::class.java)) }
-        fun stop(c: Context) { c.stopService(Intent(c, ListenService::class.java)) }
+        private const val ARM = "arm"
+        private const val NOW = "now"
+        private const val PAUSE = "pause"
+        private const val OFF = "off"
+        private const val ID = 1
+        private const val SILENCE = 15_000L // sem música por este tempo, fecha o microfone
+        private const val MANUAL = 60_000L  // ligado à mão, espera a música por este tempo
+        private const val NEW_SESSION = 10_000L // pausa que separa uma música da "próxima vez"
+
+        private fun intent(c: Context, action: String) = Intent(c, ListenService::class.java).setAction(action)
+
+        /** De prontidão: ouve sozinho quando tocar música. */
+        fun arm(c: Context) { c.startForegroundService(intent(c, ARM)) }
+        /** Ouve já, mesmo sem música. */
+        fun listenNow(c: Context) { c.startForegroundService(intent(c, NOW)) }
+        /** Fecha o microfone até a próxima vez que tocar música. */
+        fun pause(c: Context) { c.startService(intent(c, PAUSE)) }
+        /** Desliga tudo, inclusive a prontidão. */
+        fun off(c: Context) { c.startService(intent(c, OFF)) }
+
+        private fun builder(c: Context, loud: Boolean): Notification.Builder {
+            val nm = c.getSystemService(NotificationManager::class.java)
+            nm.deleteNotificationChannel("listen") // canal antigo: a importância de um canal criado não muda
+            nm.createNotificationChannel(
+                NotificationChannel("active", "Escuta ativa", NotificationManager.IMPORTANCE_LOW)
+            )
+            nm.createNotificationChannel(NotificationChannel("ready", "Esperando música", NotificationManager.IMPORTANCE_LOW))
+            return Notification.Builder(c, if (loud) "active" else "ready")
+                .setSmallIcon(R.drawable.ic_stat)
+                .setColor(0xFFF0441E.toInt())
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+        }
     }
 
-    @Volatile private var running = false
+    private val main = Handler(Looper.getMainLooper())
+    private lateinit var audio: AudioManager
+
+    /** O microfone deve estar aberto. A thread de escuta termina quando isto fica falso. */
+    @Volatile private var wanted = false
+    @Volatile private var manualUntil = 0L
     private var worker: Thread? = null
-    private var wake: PowerManager.WakeLock? = null
+    private var destroyed = false
+
+    // "Parar" vale até a música parar e voltar a tocar
+    private var skip = false
+    private var quietAt = 0L
+
+    private val review = Runnable { startIfPlaying() }
+    private val playback = object : AudioManager.AudioPlaybackCallback() {
+        override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
+            val now = SystemClock.elapsedRealtime()
+            val media = configs.any {
+                it.audioAttributes.usage in listOf(AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_GAME, AudioAttributes.USAGE_UNKNOWN)
+            }
+            if (!media) {
+                if (quietAt == 0L) quietAt = now
+                return
+            }
+            if (quietAt != 0L && now - quietAt >= NEW_SESSION) skip = false
+            quietAt = 0L
+            // espera um pouco: ignora sons curtos e dá tempo de o som começar de fato
+            main.removeCallbacks(review)
+            main.postDelayed(review, 700)
+            main.postDelayed(review, 3000)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    @SuppressLint("WakelockTimeout")
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == STOP) {
-            stopSelf()
-            return START_NOT_STICKY
-        }
+    override fun onCreate() {
+        super.onCreate()
         Engine.init(this)
+        audio = getSystemService(AudioManager::class.java)
+        audio.registerAudioPlaybackCallback(playback, main)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            OFF -> {
+                Engine.auto = false
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            PAUSE -> {
+                if (!Engine.armed) stopSelf() else pauseListening()
+                return START_NOT_STICKY
+            }
+        }
         try {
             if (Build.VERSION.SDK_INT >= 30)
-                startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-            else startForeground(1, notification())
+                startForeground(ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            else startForeground(ID, notification())
         } catch (e: Exception) {
             Log.e("Fone", "foreground", e)
             Engine.say("Não foi possível ouvir")
             stopSelf()
             return START_NOT_STICKY
         }
-        if (!running) {
-            running = true
-            wake = getSystemService(PowerManager::class.java)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fone:listen").also { it.acquire() }
-            Engine.listening = true
-            worker = thread(name = "listen") {
-                try {
-                    listen()
-                } catch (e: Throwable) {
-                    Log.e("Fone", "listen", e)
-                    Engine.say("Microfone indisponível")
-                }
-                if (running) stopSelf()
-            }
-        }
+        Engine.armed = true
+        Engine.auto = true
+        if (intent?.action == NOW) {
+            skip = false
+            manualUntil = SystemClock.elapsedRealtime() + MANUAL
+            open()
+        } else startIfPlaying()
         return START_NOT_STICKY
     }
 
+    private fun startIfPlaying() {
+        if (!destroyed && Engine.armed && !wanted && !skip && audio.isMusicActive && Engine.words.any { it.on }) open()
+    }
+
+    private fun pauseListening() {
+        skip = audio.isMusicActive
+        manualUntil = 0
+        wanted = false
+        Engine.release()
+        show(false)
+        Engine.say(if (skip) "Volta na próxima vez" else "Microfone desligado")
+    }
+
+    /** Atualiza o botão do app e a notificação. */
+    private fun show(on: Boolean) {
+        if (destroyed || Engine.listening == on) return
+        Engine.listening = on
+        if (!on) {
+            Engine.level = 0f
+            Engine.hearPartial("")
+        }
+        getSystemService(NotificationManager::class.java).notify(ID, notification())
+    }
+
+    @SuppressLint("WakelockTimeout")
+    private fun open() {
+        wanted = true
+        show(true)
+        if (worker != null) return // a escuta anterior ainda não terminou: ela segue, ou recomeça em closed()
+        worker = thread(name = "listen") {
+            val wake = getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fone:listen").also { it.acquire() }
+            var idle = false
+            var failed = false
+            try {
+                idle = listen()
+            } catch (e: Throwable) {
+                Log.e("Fone", "listen", e)
+                Engine.say("Microfone indisponível")
+                failed = true
+            } finally {
+                wake.release()
+            }
+            Log.i("Fone", "microfone fechado")
+            main.post { closed(idle || failed, failed) }
+        }
+    }
+
+    private fun closed(ended: Boolean, failed: Boolean) {
+        worker = null
+        if (destroyed) return
+        if (ended) wanted = false
+        if (wanted) return open() // religado enquanto fechava
+        show(false)
+        if (!failed) startIfPlaying() // a música pode ter voltado enquanto fechava
+    }
+
     override fun onDestroy() {
-        running = false
+        destroyed = true
+        wanted = false
+        audio.unregisterAudioPlaybackCallback(playback)
+        main.removeCallbacksAndMessages(null)
         worker?.join(1500)
-        wake?.let { if (it.isHeld) it.release() }
+        Engine.armed = false
         Engine.listening = false
         Engine.level = 0f
         Engine.hearPartial("")
@@ -88,21 +219,20 @@ class ListenService : Service() {
     }
 
     private fun notification(): Notification {
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("listen", "Escuta ativa", NotificationManager.IMPORTANCE_LOW))
+        val on = Engine.listening
+        fun action(code: Int, label: String, name: String) = Notification.Action.Builder(
+            null, label, PendingIntent.getService(this, code, intent(this, name), PendingIntent.FLAG_IMMUTABLE)
+        ).build()
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val stop = PendingIntent.getService(
-            this, 1, Intent(this, ListenService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE
-        )
-        return Notification.Builder(this, "listen")
-            .setSmallIcon(R.drawable.ic_stat)
-            .setColor(0xFFF0441E.toInt())
-            .setContentTitle("Ouvindo por você")
-            .setContentText("A música abaixa quando alguém te chamar")
+        val b = builder(this, on)
+            .setContentTitle(if (on) "Ouvindo por você" else "Esperando música")
+            .setContentText(if (on) "A música abaixa quando alguém te chamar" else "Microfone desligado. Liga sozinho quando tocar")
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Parar", stop).build())
-            .build()
+        if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+        if (on) b.addAction(action(1, "Parar", PAUSE))
+        else b.addAction(action(2, "Ouvir agora", NOW))
+        return b.addAction(action(3, "Desligar", OFF)).build()
     }
 
     private fun active() = Engine.words.filter { it.on }.map { it.text }
@@ -112,7 +242,7 @@ class ListenService : Service() {
         val asr = Engine.asr ?: return null
         return Whisper(assets, asr, ::active, onText = { text, word ->
             // o Whisper pode terminar uma frase depois de a escuta ser desligada
-            if (word != null && running) Engine.trigger(word)
+            if (word != null && wanted) Engine.trigger(word)
             if (Engine.watching) Engine.hear(text, if (word != null) Heard.CALLED else Heard.SPEECH)
         })
     }
@@ -182,20 +312,25 @@ class ListenService : Service() {
         }
     }
 
-    private fun listen() {
+    /** Ouve até alguém desligar (falso) ou a música acabar (verdadeiro). */
+    private fun listen(): Boolean {
         var mic = Mic(Engine.speakerPlaying())
         var checkAt = 0L
         var playedAt = 0L
+        var neededAt = SystemClock.elapsedRealtime()
         var track: AudioTrack? = null
         var spotter: Spotter? = null
         var whisper: Whisper? = null
         var version = Engine.wordsVersion
         try {
             val buf = ShortArray(RATE / 25) // 40 ms
-            while (running) {
+            while (wanted) {
                 val now = SystemClock.elapsedRealtime()
                 if (now >= checkAt) {
                     checkAt = now + 500
+                    // durante um chamado a música pode estar pausada pelo próprio app
+                    if (audio.isMusicActive || Engine.calledBy != null || (Engine.watching && Engine.visible)) neededAt = now
+                    if (now - neededAt > SILENCE && now > manualUntil) return true
                     val playing = Engine.speakerPlaying()
                     if (playing) playedAt = now
                     // só volta ao som cru após 5 s sem música, para não ficar alternando entre faixas
@@ -234,6 +369,7 @@ class ListenService : Service() {
                 if (talking && Engine.calledBy != null) Engine.speechHeard()
                 Engine.hearPartial(if (Engine.watching && talking) "…" else "")
             }
+            return false
         } finally {
             track?.release()
             spotter?.close()

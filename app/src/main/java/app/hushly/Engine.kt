@@ -49,7 +49,16 @@ object Engine {
     var modelError by mutableStateOf<String?>(null)
         private set
 
+    /** O microfone está aberto. */
     var listening by mutableStateOf(false)
+    /** De prontidão: a escuta liga sozinha quando tocar música. */
+    var armed by mutableStateOf(false)
+    /** O app está na tela. */
+    @Volatile var visible = false
+    /** A pessoa quer a prontidão ligada; vale também depois de reiniciar o celular. */
+    var auto: Boolean
+        get() = prefs.getBoolean("auto", false)
+        set(v) { prefs.edit().putBoolean("auto", v).apply() }
     var level by mutableFloatStateOf(0f)
     var calledBy by mutableStateOf<String?>(null)
         private set
