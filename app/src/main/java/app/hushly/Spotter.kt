@@ -106,6 +106,7 @@ class Spotter(
         if (word != null && (hits >= HOLD || final) && suspect == null && wait <= -COOLDOWN) {
             suspect = word
             wait = TAIL
+            open = max(open, TAIL + 1) // não dorme antes de conferir
         }
         if (final) hits = 0
     }
