@@ -1,10 +1,10 @@
-"""Juiz de qualidade: o Whisper medium (só no PC, não vai para o app) transcreve cada fala sintética LIMPA.
+"""Quality judge: Whisper medium (PC only, not shipped in the app) transcribes each CLEAN synthetic phrase.
 
-Chamado (pos): aprovado se o medium ouve a palavra-chave E a frase inteira (≥ 70% das palavras).
-Conversa (neg): aprovada se o medium acerta a maior parte das palavras e não ouve nenhum nome cadastrável.
-Fala que nem o medium entende limpa é fala embolada da voz sintética: fica fora do treino e da validação.
+Call (pos): approved if medium hears the keyword AND the whole phrase (≥ 70% of the words).
+Conversation (neg): approved if medium gets most words right and hears none of the possible names.
+A clean phrase that even medium cannot understand is garbled synthetic speech: it stays out of training and validation.
 
-Uso: juiz.py valid treino    → data/limpo/<split>/juiz.jsonl
+Usage: juiz.py valid treino    → data/limpo/<split>/juiz.jsonl
 """
 import json
 import os
@@ -43,7 +43,7 @@ def main():
             heard = model.transcribe(x, language="pt", fp16=False, temperature=0.0,
                                      condition_on_previous_text=False)["text"].strip()
             if r["kind"] == "pos":
-                # a frase inteira precisa ser entendida, não só o nome (o medium às vezes "inventa" em volta)
+                # the whole phrase must be understood, not just the name (medium sometimes makes up the rest)
                 ok = H.likeness(r["word"], heard, True) >= 0.8 and words_ok(r["text"], heard)
             else:
                 ok = words_ok(r["text"], heard) and not any(H.likeness(w, heard, True) >= 0.8 for w in TODOS)
@@ -51,9 +51,9 @@ def main():
             out.write(json.dumps({"file": r["file"], "ok": bool(ok), "heard": heard}, ensure_ascii=False) + "\n")
             out.flush()
             if i % 20 == 0:
-                print(f"{split}: {i}/{len(rows)} aprovadas {ok_n} ({time.time() - t0:.0f} s)", flush=True)
+                print(f"{split}: {i}/{len(rows)} approved {ok_n} ({time.time() - t0:.0f} s)", flush=True)
         out.close()
-        print(f"{split}: {ok_n}/{len(rows)} aprovadas")
+        print(f"{split}: {ok_n}/{len(rows)} approved")
 
 
 if __name__ == "__main__":

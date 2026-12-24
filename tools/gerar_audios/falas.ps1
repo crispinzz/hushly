@@ -1,4 +1,4 @@
-# Gera as falas limpas com as vozes pt-BR do Windows. Uso: falas.ps1 <pasta de saida>
+# Generates the clean speech with the Windows pt-BR voices. Usage: falas.ps1 <output folder>
 param([string]$Out, [string[]]$Palavras = @("gabriel", "felipe"), [switch]$Reserva)
 New-Item -ItemType Directory -Force $Out | Out-Null
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
@@ -40,4 +40,4 @@ foreach ($v in [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices | Wh
         if ($rate -gt 1) { for ($i = 0; $i -lt $neg.Count; $i++) { Save-Speech $neg[$i] "$Out\neg__x__$vn$r-$i.wav" } }
     }
 }
-"arquivos: " + (Get-ChildItem $Out).Count
+"files: " + (Get-ChildItem $Out).Count

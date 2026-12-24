@@ -1,7 +1,7 @@
-"""Réplica em Python do que o app faz com o áudio (Whisper.kt, Spotter.kt, Phonetic.kt).
+"""Python replica of what the app does with the audio (Whisper.kt, Spotter.kt, Phonetic.kt).
 
-Serve para medir e calibrar no PC, sem celular. Mantenha em sincronia com o Kotlin:
-o paridade.py gera, a partir daqui, os casos que o LikenessTest.kt confere no Kotlin.
+Used to measure and calibrate on the PC, without a phone. Keep it in sync with the Kotlin code:
+from this file, paridade.py generates the cases that LikenessTest.kt checks in Kotlin.
 """
 import json
 import os
@@ -12,11 +12,11 @@ import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ASSETS = os.path.join(ROOT, "app", "src", "main", "assets")
 RATE = 16000
-BLOCK = 640  # 40 ms, como o ListenService
+BLOCK = 640  # 40 ms, like ListenService
 
-# ---------------- texto ----------------
+# ---------------- text ----------------
 
-VOWEL = "aeiouEO"  # E e O: vogal final tônica ("zé", "vovó"), que não vira i/u
+VOWEL = "aeiouEO"  # E and O: stressed final vowel ("zé", "vovó"), which does not become i/u
 
 
 def _nfd_ascii(s):
@@ -89,15 +89,15 @@ def distance(a, b):
     return prev[len(b)]
 
 
-SHORT = 3   # até este tamanho ("oi", "zé"): só a mesma grafia, sem contar acentos
-EXACT = 4   # até este tamanho ("caio"): uma letra de diferença já é outra palavra ("saio")
-MEDIUM = 5  # até este tamanho: outra palavra que existe no português não conta ("pedra" não é "pedro")
+SHORT = 3   # up to this length ("oi", "zé"): same spelling only, ignoring accents
+EXACT = 4   # up to this length ("caio"): one different letter already makes another word ("saio")
+MEDIUM = 5  # up to this length: another existing Portuguese word does not count ("pedra" is not "pedro")
 
 _lexico = None
 
 
 def lexico():
-    """Palavras do português que o Vosk conhece, sem acentos (vocabulario.py)."""
+    """Portuguese words known to Vosk, without accents (vocabulario.py)."""
     global _lexico
     if _lexico is None:
         with open(os.path.join(ASSETS, "vocabulario.txt"), encoding="utf-8") as f:
@@ -108,7 +108,7 @@ def lexico():
 def likeness(word, text):
     sw, pw = squash(word).replace(" ", ""), phonetic_key(word).replace(" ", "")
     st = [x for x in squash(text).split(" ") if x]
-    # a chave de cada palavra na mesma posição da grafia, para comparar os dois lados juntos
+    # the key of each word at the same position as its spelling, to compare both sides together
     pt = [x for x in phonetic_key(text).split(" ") if x]
     if not sw:
         return 0.0
@@ -147,7 +147,7 @@ def whisper_model(encoder=None, decoder=None, threads=2):
 
 
 def _hp(g, x):
-    """y[n] = 0.96 (y[n-1] + x[n] - x[n-1]): corta abaixo de ~100 Hz, igual ao Kotlin. Guarda o estado em g."""
+    """y[n] = 0.96 (y[n-1] + x[n] - x[n-1]): cuts below ~100 Hz, same as the Kotlin code. Keeps its state in g."""
     from scipy.signal import lfilter
     y, _ = lfilter([0.96, -0.96], [1, -0.96], x, zi=[0.96 * g.y1 - 0.96 * g.x1])
     g.x1, g.y1 = float(x[-1]), float(y[-1])
@@ -169,7 +169,7 @@ class WGain:
 
 
 def run_whisper(asr, pcm, cfg):
-    """Devolve as transcrições na ordem do app: [(texto, early, segmento)]."""
+    """Returns the transcriptions in the same order as the app: [(text, early, segment)]."""
     import sherpa_onnx
     vc = sherpa_onnx.VadModelConfig()
     vc.silero_vad.model = os.path.join(ASSETS, "whisper", "silero_vad.onnx")
@@ -221,7 +221,7 @@ def run_whisper(asr, pcm, cfg):
 
 
 def whisper_hits(texts, words, similar=0.72):
-    """Quantos chamados o app emitiria a partir das transcrições (mesma regra de Whisper.handle)."""
+    """How many calls the app would raise from the transcriptions (same rule as Whisper.handle)."""
     hits, called_in = [], -1
     for text, early, seg in texts:
         if not text or any(g in text.lower() for g in GHOSTS):
@@ -267,12 +267,12 @@ class SGain:
 
 
 def _fold(key):
-    """No meio da palavra, "e"/"i" e "o"/"u" se confundem: Felipe, Filipe."""
+    """Inside a word, "e"/"i" and "o"/"u" blur together: Felipe, Filipe."""
     return key.replace("e", "i").replace("o", "u")
 
 
 def spellings(word, limit=6):
-    """Grafias que o Vosk conhece e que soam como a palavra-chave; vazio se ele não conhece nenhuma."""
+    """Spellings Vosk knows that sound like the keyword; empty if it knows none."""
     toks = word.lower().split()
     same, sound, near = [[] for _ in toks], [[] for _ in toks], [[] for _ in toks]
     want = [(squash(t), phonetic_key(t), _fold(phonetic_key(t))) for t in toks]
@@ -291,7 +291,7 @@ def spellings(word, limit=6):
         return []
     if len(forms) == 1:
         return forms[0]
-    # nome composto: troca uma parte por vez
+    # compound name: varies one part at a time
     out = [" ".join(f[0] for f in forms)]
     for n, f in enumerate(forms):
         out += [" ".join(x if m == n else g[0] for m, g in enumerate(forms)) for x in f[1:]]
@@ -299,7 +299,7 @@ def spellings(word, limit=6):
 
 
 def run_vosk(pcm, words, cfg):
-    """Devolve as palavras confirmadas pelo Spotter, na ordem."""
+    """Returns the words confirmed by the Spotter, in order."""
     import vosk
     model = vosk_model()
     alias = {}

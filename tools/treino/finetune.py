@@ -1,12 +1,12 @@
-"""Fine-tune curto do Whisper base para chamados (nomes e "oi") em pt-BR, na CPU.
+"""Short fine-tune of Whisper base for calls (names and "oi") in pt-BR, on the CPU.
 
-Para caber na CPU: os 5 primeiros blocos do encoder ficam congelados e são rodados UMA vez por áudio
-(o resultado fica em data/enc_*.npy). Treinam o último bloco do encoder (acústica: distância, ruído)
-e o decoder inteiro (o que ele escreve). LR baixa e poucas épocas, para não esquecer o português geral.
+To fit on a CPU, the first 5 encoder blocks are frozen and run ONCE per clip
+(the result is stored in data/enc_*.npy). Training covers the last encoder block (acoustics: distance, noise)
+and the whole decoder (what it writes). Low LR and few epochs, so that it does not forget general Portuguese.
 
-Uso: finetune.py [--epochs 3] [--lr 1e-5]
-Saída: out/epoch<N>.pt a cada meia época (formato do openai-whisper) e out/log.json. Essa validação é só um resumo:
-quem escolhe a época é o bench.py em data/valid_real, que também conta falsos por hora em fala corrida.
+Usage: finetune.py [--epochs 3] [--lr 1e-5]
+Output: out/epoch<N>.pt every half epoch (openai-whisper format) and out/log.json. This validation is only a summary:
+the epoch is chosen with bench.py on data/valid_real, which also counts false triggers per hour in continuous speech.
 """
 import argparse
 import json
@@ -24,11 +24,11 @@ import hushly as H
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 OUT = os.path.join(HERE, "out")
-SPLIT_AT = 5  # blocos congelados do encoder (de 6)
+SPLIT_AT = 5  # frozen encoder blocks (out of 6)
 
 
 def app_frontend(pcm):
-    """O mesmo que o app faz antes do Whisper: filtro de graves + ganho automático, em blocos de 40 ms."""
+    """Same as the app does before Whisper: low-cut filter + automatic gain, in 40 ms blocks."""
     g = H.WGain()
     n = len(pcm) - len(pcm) % H.BLOCK
     return np.concatenate([g.apply(pcm[i:i + H.BLOCK]) for i in range(0, n, H.BLOCK)])
@@ -36,7 +36,7 @@ def app_frontend(pcm):
 
 @torch.no_grad()
 def frozen_features(model, audios):
-    """Lote de áudios → [lote, 1500, 512]."""
+    """Batch of clips → [batch, 1500, 512]."""
     mel = torch.stack([whisper.log_mel_spectrogram(whisper.pad_or_trim(torch.from_numpy(a))) for a in audios])
     x = F.gelu(model.encoder.conv1(mel))
     x = F.gelu(model.encoder.conv2(x)).permute(0, 2, 1)
@@ -53,7 +53,7 @@ def encode_tail(model, x):
 
 
 def cache(model, split):
-    """Roda a parte congelada uma vez por áudio; guarda em disco (float16, ~1,5 MB por áudio)."""
+    """Runs the frozen part once per clip and stores it on disk (float16, ~1.5 MB per clip)."""
     rows = [json.loads(l) for l in open(os.path.join(DATA, split, "manifest.jsonl"), encoding="utf-8")]
     path = os.path.join(DATA, f"enc_{split}.npy")
     if os.path.exists(path) and os.path.exists(path + ".ok"):
@@ -64,7 +64,7 @@ def cache(model, split):
         lote = [app_frontend(H.read_wav(os.path.join(DATA, split, r["file"]))) for r in rows[i:i + 16]]
         arr[i:i + len(lote)] = frozen_features(model, lote)
         if i % 160 == 0:
-            print(f"  {split}: {i}/{len(rows)} em {time.time() - t0:.0f} s", flush=True)
+            print(f"  {split}: {i}/{len(rows)} in {time.time() - t0:.0f} s", flush=True)
     arr.flush()
     open(path + ".ok", "w").close()
     return rows, np.load(path, mmap_mode="r")
@@ -77,7 +77,7 @@ def main():
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--treino", default="treino_real")
     ap.add_argument("--valid", default="valid_real")
-    ap.add_argument("--threads", type=int, default=(os.cpu_count() or 16) // 2)  # núcleos físicos
+    ap.add_argument("--threads", type=int, default=(os.cpu_count() or 16) // 2)  # physical cores
     a = ap.parse_args()
     torch.manual_seed(0)
     random.seed(0)
@@ -88,13 +88,13 @@ def main():
     tok = whisper.tokenizer.get_tokenizer(True, num_languages=model.num_languages, language="pt", task="transcribe")
     prefix = list(tok.sot_sequence_including_notimestamps)
 
-    print("parte congelada do encoder (uma vez só)...", flush=True)
+    print("frozen part of the encoder (only once)...", flush=True)
     rows, enc = cache(model, a.treino)
     palavras = json.load(open(os.path.join(DATA, "palavras.json")))
     vrows = [json.loads(l) for l in open(os.path.join(DATA, a.valid, "manifest.jsonl"), encoding="utf-8")]
     vfeat = [frozen_features(model, [app_frontend(H.read_wav(os.path.join(DATA, a.valid, r["file"])))])[0] for r in vrows]
 
-    # texto vazio (só ruído) → o modelo deve terminar logo: prefixo + fim
+    # empty text (noise only) → the model should end right away: prefix + end
     targets = [prefix + (tok.encode(" " + r["text"].strip()) if r["text"].strip() else []) + [tok.eot] for r in rows]
 
     for p in model.parameters():
@@ -137,11 +137,11 @@ def main():
     def save(ep):
         torch.save({"dims": model.dims.__dict__, "model_state_dict": model.state_dict()}, os.path.join(OUT, f"epoch{ep}.pt"))
         log.append({"epoch": ep, **validate()})
-        print(f"época {ep}:", log[-1], flush=True)
+        print(f"epoch {ep}:", log[-1], flush=True)
         json.dump(log, open(os.path.join(OUT, "log.json"), "w"), indent=1)
 
     log = [{"epoch": 0, **validate()}]
-    print("antes:", log[-1], flush=True)
+    print("before:", log[-1], flush=True)
     order = list(range(len(rows)))
     step = 0
     for ep in range(1, a.epochs + 1):
@@ -158,7 +158,7 @@ def main():
                 t = torch.tensor(targets[i])
                 inp[k, :len(t) - 1] = t[:-1]
                 tg[k, :len(t)] = t
-                tg[k, :len(prefix)] = -100  # não ensina o prefixo
+                tg[k, :len(prefix)] = -100  # does not teach the prefix
             logits = model.decoder(inp, feats)
             loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), tg[:, 1:].reshape(-1), ignore_index=-100)
             opt.zero_grad()
@@ -171,7 +171,7 @@ def main():
             if bi + 1 == (len(rows) // a.batch) // 2:
                 save(ep - 0.5)
             if bi % 25 == 0:
-                print(f"  época {ep} lote {bi}/{len(rows) // a.batch} loss {run:.3f} ({time.time() - t0:.0f} s)", flush=True)
+                print(f"  epoch {ep} batch {bi}/{len(rows) // a.batch} loss {run:.3f} ({time.time() - t0:.0f} s)", flush=True)
         save(ep)
 
 

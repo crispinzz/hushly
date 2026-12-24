@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hushly · gravar falas</title>
+<title>Hushly · record phrases</title>
 <style>
   :root { --bg:#faf8f5; --ink:#1d1b19; --mute:#77706a; --line:#e6e0d9; --card:#fff; --acc:#f0441e; --ok:#1f8a4c; --warn:#b26a00; }
   * { box-sizing:border-box; }
@@ -56,7 +56,7 @@
 <body>
 <header>
   <div class="wrap top">
-    <h1>Gravar falas</h1>
+    <h1>Record phrases</h1>
     <div class="bar"><i id="prog"></i></div>
     <div class="count" id="count">0/0</div>
   </div>
@@ -64,14 +64,14 @@
 </header>
 <main class="wrap">
   <section class="intro">
-    <p><b>Grave uma vez só, com calma.</b> Cada fala é salva na hora no seu computador (nada vai para a internet).</p>
-    <p>Fale do jeito indicado em <b>como</b>. Quando a fala é <b>de longe</b>, o gravador conta 5 segundos para você se afastar, grava o tempo da frase e para sozinho.</p>
-    <p class="keys"><kbd>Espaço</kbd> grava/para a fala destacada · <kbd>Enter</kbd> ouve · <kbd>↓</kbd><kbd>↑</kbd> muda de fala · depois de gravar, pula para a próxima.</p>
-    <label class="n" for="n1">Seu nome e apelidos (as palavras que fazem o app abaixar a música)</label>
+    <p><b>Record each phrase once, taking your time.</b> The phrases are in Portuguese. Each one is saved right away on your computer (nothing goes to the internet).</p>
+    <p>Speak the way shown in <b>how</b>. When a phrase is <b>from afar</b>, the recorder counts 5 seconds for you to step away, records for as long as the phrase takes and stops by itself.</p>
+    <p class="keys"><kbd>Space</kbd> records/stops the highlighted phrase · <kbd>Enter</kbd> plays it · <kbd>↓</kbd><kbd>↑</kbd> change phrase · after recording, it moves on to the next one.</p>
+    <label class="n" for="n1">Your name and nicknames (the words that make the app lower the music)</label>
     <div class="names">
-      <input id="n1" placeholder="ex.: Felipe" autocomplete="off">
-      <input id="n2" placeholder="apelido (opcional)" autocomplete="off">
-      <input id="n3" placeholder="outro (opcional)" autocomplete="off">
+      <input id="n1" placeholder="e.g. Felipe" autocomplete="off">
+      <input id="n2" placeholder="nickname (optional)" autocomplete="off">
+      <input id="n3" placeholder="another (optional)" autocomplete="off">
     </div>
   </section>
   <div id="list"></div>
@@ -85,7 +85,7 @@ let stream, ctx, src, proc, chunks = [], recording = null, ver = Date.now();
 
 const slug = s => s.normalize("NFD").replace(/[^\w ]/g, "").toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") || "x";
 const hex = s => Array.from(new TextEncoder().encode(s), b => b.toString(16).padStart(2, "0")).join("");
-const isFar = onde => !/^perto$/.test(onde);
+const isFar = onde => !/^close$/.test(onde);
 
 async function init() {
   frases = await (await fetch("/frases.json")).json();
@@ -114,7 +114,7 @@ function build() {
     const h = document.createElement("h2"); h.textContent = g.titulo; list.append(h);
     const p = document.createElement("p"); p.className = "why"; p.textContent = g.porque; list.append(p);
     if (g.porNome && !nomes.length) {
-      const w = document.createElement("p"); w.className = "why"; w.innerHTML = "<b>Digite seu nome lá em cima para ver estas falas.</b>"; list.append(w);
+      const w = document.createElement("p"); w.className = "why"; w.innerHTML = "<b>Type your name above to see these phrases.</b>"; list.append(w);
       continue;
     }
     for (const nome of (g.porNome ? nomes : [""])) {
@@ -124,12 +124,12 @@ function build() {
         const el = document.createElement("div");
         el.className = "item" + (texto.length > 60 ? " long" : "");
         el.innerHTML = `<div class="txt"></div>
-          <div class="btns"><button class="rec">Gravar</button><button class="play" hidden>Ouvir</button><button class="del" hidden>Excluir</button></div>
+          <div class="btns"><button class="rec">Record</button><button class="play" hidden>Play</button><button class="del" hidden>Delete</button></div>
           <div class="tags"><span class="tag"></span><span class="tag"></span></div><div class="st"></div>`;
         el.querySelector(".txt").textContent = texto;
         const [t1, t2] = el.querySelectorAll(".tag");
-        t1.textContent = "como: " + it.como;
-        t2.textContent = "onde: " + it.onde;
+        t1.textContent = "how: " + it.como;
+        t2.textContent = "where: " + it.onde;
         if (isFar(it.onde)) t2.classList.add("far");
         const item = { id, texto, grupo: g.id, como: it.como, onde: it.onde, nome, el };
         el.querySelector(".rec").onclick = () => { select(items.indexOf(item)); toggle(item); };
@@ -151,13 +151,13 @@ function paint(item, msg, cls) {
   const done = !!estado.falas[item.id];
   item.el.classList.toggle("done", done);
   const rec = item.el.querySelector(".rec");
-  rec.textContent = recording === item ? "Parar" : done ? "Regravar" : "Gravar";
+  rec.textContent = recording === item ? "Stop" : done ? "Record again" : "Record";
   rec.classList.toggle("on", recording === item);
   item.el.querySelector(".play").hidden = !done;
   item.el.querySelector(".del").hidden = !done;
   const st = item.el.querySelector(".st");
   st.className = "st " + (cls || (done ? "ok" : ""));
-  st.textContent = msg || (done ? `gravada · ${estado.falas[item.id].segundos.toFixed(1)} s` : "");
+  st.textContent = msg || (done ? `recorded · ${estado.falas[item.id].segundos.toFixed(1)} s` : "");
 }
 
 function progress() {
@@ -176,7 +176,7 @@ function select(i, scroll = true) {
 
 async function mic() {
   if (stream) return;
-  // sem cancelamento de eco, supressão de ruído nem ganho automático: queremos o som cru, como o app recebe
+  // no echo cancellation, noise suppression or automatic gain: we want the raw sound, as the app receives it
   stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
   ctx = new AudioContext();
   src = ctx.createMediaStreamSource(stream);
@@ -202,7 +202,7 @@ function beep(f = 880, ms = 140) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function toggle(item) {
-  try { await mic(); } catch (e) { paint(item, "Sem acesso ao microfone: permita no navegador.", "bad"); return; }
+  try { await mic(); } catch (e) { paint(item, "No access to the microphone: allow it in the browser.", "bad"); return; }
   if (ctx.state === "suspended") await ctx.resume();
   if (recording === item) return stop();
   if (recording) return;
@@ -213,7 +213,7 @@ async function toggle(item) {
 function start(item) {
   chunks = [];
   recording = item;
-  paint(item, "gravando… fale agora", "bad");
+  paint(item, "recording… speak now", "bad");
 }
 
 async function timed(item) {
@@ -222,10 +222,10 @@ async function timed(item) {
   $("#cdh").textContent = `${item.onde} · ${item.como}`;
   cd.classList.add("on");
   for (let s = 5; s > 0; s--) { $("#cdn").textContent = s; beep(660, 80); await sleep(1000); }
-  $("#cdn").textContent = "Fale!";
+  $("#cdn").textContent = "Speak!";
   beep(1100, 250);
   start(item);
-  // tempo para ler a frase inteira com folga: frases longas levam bem mais que 5 s
+  // enough time to read the whole phrase: long ones take well over 5 s
   await sleep(Math.max(5000, 2000 + item.texto.length * 95));
   beep(440, 300);
   cd.classList.remove("on");
@@ -235,23 +235,23 @@ async function timed(item) {
 async function stop() {
   const item = recording;
   if (!item) return;
-  await sleep(250); // pega o finalzinho da fala
+  await sleep(250); // catches the very end of the phrase
   recording = null;
   const n = chunks.reduce((a, c) => a + c.length, 0);
   const all = new Float32Array(n);
   let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
-  if (n < ctx.sampleRate * 0.3) { paint(item, "Muito curta, tente de novo.", "bad"); return; }
+  if (n < ctx.sampleRate * 0.3) { paint(item, "Too short, try again.", "bad"); return; }
   let peak = 0; for (const v of all) peak = Math.max(peak, Math.abs(v));
   const wav = await toWav16k(all, ctx.sampleRate);
-  paint(item, "salvando…");
+  paint(item, "saving…");
   const r = await fetch("/fala/" + item.id, { method: "PUT", body: wav, headers: {
     "X-Texto": hex(item.texto), "X-Grupo": item.grupo, "X-Como": hex(item.como), "X-Onde": hex(item.onde), "X-Nome": hex(item.nome) } });
-  if (!r.ok) { paint(item, "Erro ao salvar. O servidor está rodando?", "bad"); return; }
+  if (!r.ok) { paint(item, "Could not save. Is the server running?", "bad"); return; }
   estado = await (await fetch("/estado")).json();
   ver = Date.now();
-  const warn = peak > 0.98 ? "estourou (saturou): afaste um pouco ou fale mais baixo e regrave" :
-               peak < 0.02 && !isFar(item.onde) ? "ficou muito baixa: confira o microfone" : "";
-  paint(item, warn ? `gravada, mas ${warn}` : undefined, warn ? "bad" : undefined);
+  const warn = peak > 0.98 ? "it clipped: move away a little or speak more softly and record again" :
+               peak < 0.02 && !isFar(item.onde) ? "it is too quiet: check the microphone" : "";
+  paint(item, warn ? `recorded, but ${warn}` : undefined, warn ? "bad" : undefined);
   progress();
   if (!warn) { const next = items.findIndex((it, i) => i > cur && !estado.falas[it.id]); if (next >= 0) select(next); }
 }
@@ -279,7 +279,7 @@ function play(item) {
 }
 
 async function del(item) {
-  if (!confirm(`Excluir a gravação de “${item.texto}”?`)) return;
+  if (!confirm(`Delete the recording of “${item.texto}”?`)) return;
   await fetch("/fala/" + item.id, { method: "DELETE" });
   estado = await (await fetch("/estado")).json();
   paint(item); progress();

@@ -1,7 +1,7 @@
-"""Confere as gravações reais: o Whisper medium (só no PC) transcreve cada uma.
+"""Checks the real recordings: Whisper medium (PC only) transcribes each one.
 
-Marca em data/gravacoes/juiz.json o que ele ouviu e se bate com o texto pedido. Não apaga nada:
-uma gravação que não bate só fica fora da validação e é listada para você decidir.
+Writes to data/gravacoes/juiz.json what it heard and whether it matches the requested text. Deletes nothing:
+a recording that does not match is only left out of validation and listed for you to decide.
 """
 import json
 import os

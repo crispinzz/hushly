@@ -1,13 +1,13 @@
-"""Extrai do modelo do Vosk as palavras que ele conhece, para o app só pedir grafias que existem.
+"""Extracts from the Vosk model the words it knows, so that the app only asks for spellings that exist.
 
-Uso: vocabulario.py   → app/src/main/assets/vocabulario.txt (chave fonética <tab> palavra)
+Usage: vocabulario.py   → app/src/main/assets/vocabulario.txt (phonetic key <tab> word)
 """
 import os
 import struct
 
 import hushly as H
 
-MAGIC = struct.pack("<i", 2125658996)  # tabela de símbolos do OpenFst
+MAGIC = struct.pack("<i", 2125658996)  # OpenFst symbol table
 
 
 def tabela(path):
@@ -44,4 +44,4 @@ if __name__ == "__main__":
     with open(os.path.join(H.ASSETS, "vocabulario.txt"), "w", encoding="utf-8", newline="\n") as f:
         for x in w:
             f.write(f"{H.phonetic_key(x)}\t{x}\n")
-    print(len(w), "palavras")
+    print(len(w), "words")

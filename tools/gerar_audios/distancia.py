@@ -1,16 +1,16 @@
-"""Simula distância: voz mais fraca, mais eco da sala e ruído de fundo. Uso: distancia.py <falas> <saida>"""
+"""Simulates distance: weaker voice, more room echo and background noise. Usage: distancia.py <speech folder> <output>"""
 import os, sys, wave
 import numpy as np
 
 rng = np.random.default_rng(7)
 R = 16000
-# nome: (volume da voz, eco em relação à voz direta em dB, volume do ruído)
+# name: (voice level, echo relative to the direct voice in dB, noise level)
 CONDS = {"1perto": (1500, -12, 20), "2_3m": (250, 0, 20), "3_6m": (110, 5, 20), "4_10m": (60, 8, 20)}
 
 
 def noise(n, rms):
     f = np.fft.rfft(rng.standard_normal(n))
-    f /= np.sqrt(np.maximum(np.fft.rfftfreq(n, 1 / R), 60))  # ruído rosa
+    f /= np.sqrt(np.maximum(np.fft.rfftfreq(n, 1 / R), 60))  # pink noise
     x = np.fft.irfft(f, n)
     return x * rms / np.sqrt(np.mean(x**2))
 
@@ -18,7 +18,7 @@ def noise(n, rms):
 def reverb(x, db):
     n = int(0.5 * R)
     t = np.arange(n) / R
-    h = rng.standard_normal(n) * np.exp(-6.9 * t / 0.5)  # RT60 = 0,5 s
+    h = rng.standard_normal(n) * np.exp(-6.9 * t / 0.5)  # RT60 = 0.5 s
     h[: int(0.004 * R)] = 0
     h *= 10 ** (db / 20) / np.sqrt(np.sum(h**2))
     h[0] = 1
@@ -49,4 +49,4 @@ if __name__ == "__main__":
                 w.setnchannels(1); w.setsampwidth(2); w.setframerate(R)
                 w.writeframes(np.clip(np.round(y), -32767, 32767).astype(np.int16).tobytes())
             count += 1
-    print("gerados", count)
+    print("generated", count)

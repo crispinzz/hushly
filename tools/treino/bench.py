@@ -1,8 +1,8 @@
-"""Benchmark no PC: transcreve uma vez (cache) e avalia regras e limiares sem refazer o áudio.
+"""Benchmark on the PC: transcribes once (cache) and evaluates rules and thresholds without processing the audio again.
 
-Uso: bench.py <pasta de wavs> [--cfg '{"pad":1.0}'] [--encoder x --decoder y] [--tag nome]
-Nomes dos arquivos: <condição>__<pos|neg|grito|conversa>__<palavra|x>__<voz>-<n>.wav
-Saída: cache/<tag>.json com as transcrições do Whisper e as confirmações do Vosk.
+Usage: bench.py <wav folder> [--cfg '{"pad":1.0}'] [--encoder x --decoder y] [--tag name]
+File names: <condition>__<pos|neg|grito|conversa>__<word|x>__<voice>-<n>.wav
+Output: cache/<tag>.json with Whisper's transcriptions and Vosk's confirmations.
 """
 import argparse
 import json
@@ -51,7 +51,7 @@ def transcribe(folder, cfg, enc=None, dec=None, workers=4):
 
 
 def score(results, pos_words, similar=0.72, engines=("whisper", "vosk")):
-    """Tabela: acertos por condição e tipo de palavra; disparos falsos por frase e por hora."""
+    """Table: hits per condition and word type; false triggers per phrase and per hour."""
     rows = {}
     neg_secs = neg_hits = 0.0
     for name, r in results.items():
@@ -79,7 +79,7 @@ def show(rows, per_hour, neg_secs, title=""):
     for k in sorted(rows):
         h, n = rows[k]
         print(f"  {k:28} {h:4}/{n:<4} {100 * h / n:5.1f}%")
-    print(f"  falsos por hora de áudio negativo: {per_hour:6.1f}   ({neg_secs / 60:.1f} min de negativos)")
+    print(f"  false triggers per hour of negative audio: {per_hour:6.1f}   ({neg_secs / 60:.1f} min of negatives)")
 
 
 if __name__ == "__main__":
@@ -89,7 +89,7 @@ if __name__ == "__main__":
     ap.add_argument("--encoder")
     ap.add_argument("--decoder")
     ap.add_argument("--tag", default="base")
-    ap.add_argument("--workers", type=int, default=4)  # mais que isso estoura 16 GB de RAM
+    ap.add_argument("--workers", type=int, default=4)  # more than this runs out of 16 GB of RAM
     a = ap.parse_args()
     cfg = json.loads(a.cfg)
     t0 = time.time()
@@ -100,7 +100,7 @@ if __name__ == "__main__":
     secs = sum(r["secs"] for r in res.values())
     cw = sum(r["cpu_whisper"] for r in res.values())
     cv = sum(r["cpu_vosk"] for r in res.values())
-    print(f"{len(res)} arquivos, {secs / 60:.1f} min de áudio em {time.time() - t0:.0f} s")
-    print(f"CPU por segundo de áudio (PC, 1 thread): whisper {cw / secs * 1000:.0f} ms, vosk {cv / secs * 1000:.0f} ms")
+    print(f"{len(res)} files, {secs / 60:.1f} min of audio in {time.time() - t0:.0f} s")
+    print(f"CPU per second of audio (PC, 1 thread): whisper {cw / secs * 1000:.0f} ms, vosk {cv / secs * 1000:.0f} ms")
     for eng in (("whisper",), ("vosk",), ("whisper", "vosk")):
         show(*score(res, pw, cfg.get("similar", 0.72), eng), title=" + ".join(eng))

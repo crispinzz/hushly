@@ -1,7 +1,7 @@
-"""Gravador local das falas de treino. Só escuta em 127.0.0.1; nada sai do computador.
+"""Local recorder for the training phrases. Only listens on 127.0.0.1; nothing leaves the computer.
 
-Uso: python servidor.py   → abra http://localhost:8765
-Cada fala vai para tools/treino/data/gravacoes/<id>.wav (16 kHz mono), com os dados em gravacoes.json.
+Usage: python servidor.py   → open http://localhost:8765
+Each phrase goes to tools/treino/data/gravacoes/<id>.wav (16 kHz mono), with its details in gravacoes.json.
 """
 import json
 import os
@@ -36,7 +36,7 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        self.path = self.path.split("?", 1)[0]  # o "Ouvir" pede /audio/x.wav?v=... para não usar cache
+        self.path = self.path.split("?", 1)[0]  # "Play" requests /audio/x.wav?v=... to bypass the cache
         if self.path in ("/", "/index.html"):
             return self._send(200, open(os.path.join(HERE, "index.html"), "rb").read(), "text/html; charset=utf-8")
         if self.path == "/frases.json":
@@ -88,5 +88,5 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("Gravador em http://localhost:8765  (Ctrl+C para sair)")
+    print("Recorder at http://localhost:8765  (Ctrl+C to quit)")
     ThreadingHTTPServer(("127.0.0.1", 8765), H).serve_forever()

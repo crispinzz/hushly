@@ -1,6 +1,6 @@
-"""Compara regras de confirmação do Vosk sobre as suspeitas já anotadas (suspeitas.py), sem refazer o áudio.
+"""Compares Vosk confirmation rules on the suspicions already logged by suspeitas.py, without processing the audio again.
 
-Uso: avaliar.py <dev|teste>
+Usage: avaliar.py <dev|teste>
 """
 import json
 import os
@@ -14,7 +14,7 @@ L = lru_cache(None)(H.likeness)
 
 
 def velha(w, t):
-    """Semelhança da versão 1.1: aceitava qualquer palavra parecida a partir de 4 letras."""
+    """Likeness in version 1.1: accepted any similar word from 4 letters up."""
     def sim(a, b):
         a, t, best = a.replace(" ", ""), b.split(), 0.0
         for i in range(len(t)):
@@ -38,7 +38,7 @@ def posicao(s, lim=0.72):
 
 
 def ruim(s):
-    """O quanto a hipótese com a palavra perde para a melhor."""
+    """How far the hypothesis with the word is behind the best one."""
     p = posicao(s)
     return 999 if p == 99 else s["alts"][0][1] - s["alts"][p][1]
 
@@ -48,23 +48,23 @@ def w(s):
 
 
 REGRAS = {
-    "1.1 (10 hipóteses, 0.6)": lambda s: melhor(s, f=V) >= 0.6,
-    "nova semelhança 0.6": lambda s: melhor(s) >= 0.6,
-    "nova semelhança 0.72": lambda s: melhor(s) >= 0.72,
-    "0.72 nas 5 primeiras": lambda s: posicao(s) < 5,
-    "0.72 nas 3 primeiras": lambda s: posicao(s) < 3,
-    "0.72 na primeira": lambda s: posicao(s) < 1,
-    "só Whisper 0.72": lambda s: w(s) >= 0.72,
-    "só Whisper 0.5": lambda s: w(s) >= 0.5,
-    "primeira ou Whisper": lambda s: posicao(s) < 1 or w(s) >= 0.72,
-    "3 primeiras ou Whisper": lambda s: posicao(s) < 3 or w(s) >= 0.72,
-    "primeira ou (10 e Whisper 0.4)": lambda s: posicao(s) < 1 or (posicao(s) < 10 and w(s) >= 0.4),
+    "1.1 (10 hypotheses, 0.6)": lambda s: melhor(s, f=V) >= 0.6,
+    "new likeness 0.6": lambda s: melhor(s) >= 0.6,
+    "new likeness 0.72": lambda s: melhor(s) >= 0.72,
+    "0.72 in the top 5": lambda s: posicao(s) < 5,
+    "0.72 in the top 3": lambda s: posicao(s) < 3,
+    "0.72 in the first": lambda s: posicao(s) < 1,
+    "Whisper only 0.72": lambda s: w(s) >= 0.72,
+    "Whisper only 0.5": lambda s: w(s) >= 0.5,
+    "first or Whisper": lambda s: posicao(s) < 1 or w(s) >= 0.72,
+    "top 3 or Whisper": lambda s: posicao(s) < 3 or w(s) >= 0.72,
+    "first or (10 and Whisper 0.4)": lambda s: posicao(s) < 1 or (posicao(s) < 10 and w(s) >= 0.4),
 }
 
 
 def mostra(r, regras):
     conds = sorted({(x["tipo"], x["cond"]) for x in r}, key=lambda t: (t[0] != "pos", t[1]))
-    print("regra".ljust(34), " ".join(f"{t[0][0]}:{t[1]}".rjust(16) for t in conds), "pos nome/curta   falsos/h")
+    print("rule".ljust(34), " ".join(f"{t[0][0]}:{t[1]}".rjust(16) for t in conds), "pos name/short   false/h")
     for nome, f in regras.items():
         c = defaultdict(lambda: [0, 0])
         fal = seg = 0
@@ -80,7 +80,7 @@ def mostra(r, regras):
             else:
                 fal += n
                 seg += x["secs"]
-        print(nome.ljust(34), " ".join(f"{c[t][0]}/{c[t][1]}".rjust(16) for t in conds), c["nome"], c["curta"], f"{fal} = {fal / seg * 3600:.0f}/h de {seg / 60:.0f} min")
+        print(nome.ljust(34), " ".join(f"{c[t][0]}/{c[t][1]}".rjust(16) for t in conds), c["nome"], c["curta"], f"{fal} = {fal / seg * 3600:.0f}/h over {seg / 60:.0f} min")
 
 
 if __name__ == "__main__":

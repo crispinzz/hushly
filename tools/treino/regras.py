@@ -1,6 +1,6 @@
-"""Mede só o Vosk com várias regras (HOLD, semelhança mínima, igualdade exata para palavras curtas).
+"""Measures Vosk alone with several rules (HOLD, minimum likeness, exact match for short words).
 
-Uso: regras.py <pasta> '<cfg json>' ['<cfg json>' ...]   → acertos (nomes e curtas) e falsos por hora de cada regra
+Usage: regras.py <folder> '<cfg json>' ['<cfg json>' ...]   → hits (names and short words) and false triggers per hour for each rule
 """
 import json
 import os
@@ -25,4 +25,4 @@ if __name__ == "__main__":
                 for w in r["vosk"]:
                     falsos[w] = falsos.get(w, 0) + 1
         print(c, "|", " ".join(f"{k} {a}/{n}" for k, (a, n) in sorted(ac.items())),
-              f"| falsos {falsos} = {sum(falsos.values()) / seg * 3600:.0f}/h em {seg / 60:.1f} min", flush=True)
+              f"| false {falsos} = {sum(falsos.values()) / seg * 3600:.0f}/h over {seg / 60:.1f} min", flush=True)

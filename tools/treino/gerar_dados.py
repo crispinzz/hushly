@@ -1,8 +1,8 @@
-"""Gera os áudios de treino e de validação (vozes, nomes e frases separados entre os dois).
+"""Generates the training and validation clips (voices, names and phrases kept separate between the two).
 
-Uso: gerar_dados.py sintetizar|montar [valid] [treino]   (entre os dois: juiz.py)
-Cada pasta tem os .wav no formato do bench.py e um manifest.jsonl com o texto exato de cada fala.
-Aumentos: distância (volume e eco), ruído rosa, ruído de conversa ao fundo, zumbido, velocidade da fala.
+Usage: gerar_dados.py sintetizar|montar [valid] [treino]   (between the two steps: juiz.py)
+Each folder holds the .wav files in the bench.py format and a manifest.jsonl with the exact text of each phrase.
+Augmentation: distance (volume and echo), pink noise, background chatter, hum, speaking rate.
 """
 import json
 import os
@@ -24,7 +24,7 @@ R = 16000
 rng = np.random.default_rng(11)
 random.seed(11)
 
-# mesmas condições do tools/gerar_audios/distancia.py, para comparar com o benchmark do README
+# same conditions as tools/gerar_audios/distancia.py, to compare with the README benchmark
 CONDS = {"1perto": (1500, -12, 20), "2_3m": (250, 0, 20), "3_6m": (110, 5, 20), "4_10m": (60, 8, 20)}
 
 
@@ -33,7 +33,7 @@ def slug(s):
     return s or "x"
 
 
-# ---------------- síntese ----------------
+# ---------------- synthesis ----------------
 
 _piper = {}
 
@@ -51,7 +51,7 @@ def piper(voice, text, speed):
     a = _piper[voice].generate(text, sid=0, speed=speed)
     x = np.array(a.samples, np.float64)
     if len(x) == 0 or a.sample_rate <= 0:
-        print("  sem áudio:", voice, repr(text), flush=True)
+        print("  no audio:", voice, repr(text), flush=True)
         return np.zeros(R // 2)
     if a.sample_rate != R:
         x = resample_poly(x, R, int(a.sample_rate))
@@ -59,7 +59,7 @@ def piper(voice, text, speed):
 
 
 def windows_batch(voice, items):
-    """items: [(texto, velocidade)] → lista de sinais."""
+    """items: [(text, rate)] → list of signals."""
     tmp = tempfile.mkdtemp(dir=DATA)
     lines = []
     for i, (t, sp) in enumerate(items):
@@ -86,7 +86,7 @@ def synth_all(voice, items):
     return [piper(name, t, sp) for t, sp in items]
 
 
-# ---------------- aumentos ----------------
+# ---------------- augmentation ----------------
 
 def trim(x):
     loud = np.abs(x) > 300
@@ -124,7 +124,7 @@ def noise(n, kind):
         x = sum(np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) / k for k, f in enumerate((60, 120, 180, 240), 1))
         x = x + 0.3 * pink(n)
         return x / np.sqrt(np.mean(x ** 2))
-    # conversa ao fundo: várias frases negativas sobrepostas, abafadas
+    # background chatter: several overlapping negative phrases, muffled
     x = np.zeros(n)
     for _ in range(3):
         b = _babble[rng.integers(len(_babble))]
@@ -145,7 +145,7 @@ def place(x, voice_rms, echo, noise_rms, nkind, rt=0.5):
 
 
 def random_cond():
-    """Distância e ambiente sorteados (treino): de perto a ~8 m, salas secas a ecoantes, vários ruídos."""
+    """Random distance and environment (training): from close to ~8 m, dry to echoing rooms, several noises."""
     voice_rms = float(np.exp(rng.uniform(np.log(70), np.log(2500))))
     echo = float(rng.uniform(-14, 7))
     nk = random.choice(["rosa", "rosa", "conversa", "zumbido"])
@@ -153,10 +153,10 @@ def random_cond():
     return voice_rms, echo, noise_rms, nk, float(rng.uniform(0.3, 0.8))
 
 
-# ---------------- montagem ----------------
-# 1) sintetizar: gera as falas limpas em data/limpo/<split>/ e itens.jsonl   (rodar com .venv-tts)
-# 2) juiz.py:    o Whisper medium transcreve cada fala limpa e aprova só as inteligíveis (rodar com .venv)
-# 3) montar:     aplica distância, eco e ruído só nas aprovadas → data/<split>/   (qualquer venv)
+# ---------------- assembly ----------------
+# 1) sintetizar: generates the clean phrases in data/limpo/<split>/ and itens.jsonl   (run with .venv-tts)
+# 2) juiz.py:    Whisper medium transcribes each clean phrase and approves only the intelligible ones (run with .venv)
+# 3) montar:     applies distance, echo and noise to the approved ones only → data/<split>/   (any venv)
 
 
 def plan_items(split):
@@ -165,7 +165,7 @@ def plan_items(split):
     pos_t = T.POS_VALID if valid else T.POS_TREINO
     curtas = T.CURTAS_VALID if valid else T.CURTAS_TREINO
     negs = T.NEG_VALID if valid else T.NEG_TREINO
-    items = []  # (texto, velocidade, tipo, palavra)
+    items = []  # (text, rate, kind, word)
     for w in names:
         for tpl in pos_t:
             for sp in ([1.0] if valid else [0.85, 1.15]):
@@ -187,7 +187,7 @@ def sintetizar(split):
     for voice in voices:
         vname = voice.split(":")[1].split("-")[0].lower()
         items = plan_items(split)
-        print(voice, len(items), "falas", flush=True)
+        print(voice, len(items), "phrases", flush=True)
         audio = synth_all(voice, [(t, sp) for t, sp, _, _ in items])
         for i, ((text, sp, kind, word), x) in enumerate(zip(items, audio)):
             f = f"{vname}{int(sp * 100)}-{i}.wav"
@@ -224,7 +224,7 @@ def montar(split):
             manifest.write(json.dumps({"file": fname, "text": r["text"]}, ensure_ascii=False) + "\n")
             n += 1
     if valid:
-        # conversa contínua de vários minutos por voz: mede disparos falsos por hora em fala corrida
+        # several minutes of continuous conversation per voice: measures false triggers per hour in running speech
         for vname in sorted({r["voice"] for r in rows}):
             neg = [trim(audio[r["file"]]) for r in rows if r["kind"] == "neg" and r["voice"] == vname]
             for cname in ("1perto", "3_6m"):
@@ -241,7 +241,7 @@ def montar(split):
                          np.clip(np.round(y), -32767, 32767).astype(np.int16), R, subtype="PCM_16")
                 n += 1
     manifest.close()
-    print(split, n, "arquivos de", len(rows), "falas aprovadas")
+    print(split, n, "files from", len(rows), "approved phrases")
 
 
 def H_read(path):

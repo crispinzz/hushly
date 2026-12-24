@@ -1,8 +1,8 @@
-"""Anota tudo o que o Vosk suspeitou e o que cada confirmação ouviu, para testar regras sem refazer o áudio.
+"""Logs everything Vosk suspected and what each confirmation heard, to test rules without processing the audio again.
 
-Uso: suspeitas.py <dev|teste>   → cache/suspeitas_<parte>.json
-  dev    gravações de treino e validação, vozes sintéticas e os áudios de androidTest/assets/bench: aqui se escolhe a regra
-  teste  data/teste_real: só para conferir no fim
+Usage: suspeitas.py <dev|teste>   → cache/suspeitas_<part>.json
+  dev    training and validation recordings, synthetic voices and the clips in androidTest/assets/bench: rules are chosen here
+  teste  data/teste_real: only for the final check
 """
 import json
 import os
@@ -104,7 +104,7 @@ def itens(parte):
         for c, y in (("limpo", x), ("rosa10", P.mix(x, P.pink(len(x)), 10)), ("conversa5", P.mix(x, P.babble_from(fundo, len(x)), 5))):
             for ws in ([[w]] if kind == "pos" else [MEUS, OUTROS]):
                 out.append((k, kind, "voce-" + c, ws, i16(y)))
-    # vozes sintéticas: frases comuns e, como negativos difíceis, outros nomes sendo chamados
+    # synthetic voices: ordinary phrases and, as hard negatives, other names being called
     for s, passo in (("treino", 1), ("valid", 1)):
         for n, (r, x) in enumerate(P.limpo(s)):
             if r["kind"] != "neg" and n % 12:
@@ -128,8 +128,8 @@ def itens(parte):
 if __name__ == "__main__":
     t0 = time.time()
     it = itens(sys.argv[1])
-    print(len(it), "itens", round(sum(len(x[4]) for x in it) / H.RATE / 60, 1), "min", flush=True)
+    print(len(it), "items", round(sum(len(x[4]) for x in it) / H.RATE / 60, 1), "min", flush=True)
     with ProcessPoolExecutor(int(os.environ.get("W", 8)), initializer=_init) as ex:
         r = list(ex.map(_um, it, chunksize=8))
     json.dump(r, open(os.path.join(HERE, "cache", f"suspeitas_{sys.argv[1]}{'' if HOLD == 3 else HOLD}.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    print(sum(len(x["sus"]) for x in r), "suspeitas em", round(time.time() - t0), "s")
+    print(sum(len(x["sus"]) for x in r), "suspicions in", round(time.time() - t0), "s")

@@ -1,6 +1,6 @@
-"""Simula chamados gritados: vogal esticada e/ou voz mais fina. Uso: gritos.py <falas> <saida>
+"""Simulates shouted calls: stretched vowel and/or higher-pitched voice. Usage: gritos.py <speech folder> <output>
 
-Usa as palavras isoladas: pos__<palavra>__<voz>90-0.wav e grito__x__*.wav (palavras que NÃO devem disparar).
+Uses the isolated words: pos__<word>__<voice>90-0.wav and grito__x__*.wav (words that must NOT trigger).
 """
 import os, sys, wave
 import numpy as np
@@ -8,7 +8,7 @@ from distancia import R, noise, reverb
 
 src, out = sys.argv[1:3]
 os.makedirs(out, exist_ok=True)
-# nome: (vogal esticada, duração da vogal em s, fator de tom)
+# name: (stretched vowel, vowel duration in s, pitch factor)
 KINDS = {
     "fim07": ("last", 0.7, 1.0), "fim15": ("last", 1.5, 1.0), "ini07": ("first", 0.7, 1.0), "ini15": ("first", 1.5, 1.0),
     "fimfino": ("last", 1.0, 1.35), "inifino": ("first", 1.0, 1.35), "fino": (None, 0, 1.5),
@@ -17,7 +17,7 @@ CONDS = {"perto": (3000, -12, 20), "longe": (250, 3, 20)}
 
 
 def wsola(x, factor):
-    """Muda a duração sem mudar o tom."""
+    """Changes the duration without changing the pitch."""
     n, hop, seek = 640, 320, 160
     w = np.hanning(n + 1)[:n]
     total = int(len(x) * factor)
@@ -42,7 +42,7 @@ def resample(x, factor):
 
 
 def vowels(x):
-    """Centros das vogais: picos de energia em trechos com voz."""
+    """Vowel centers: energy peaks in voiced stretches."""
     h = 160
     e = []
     for i in range(0, len(x) - 640, h):
@@ -66,13 +66,13 @@ def shout(x, which, secs, pitch):
         x = np.concatenate([x[:a], mid, x[b:]])
     if pitch != 1:
         x = wsola(resample(x, pitch), pitch)
-    # voz humana oscila: vibrato leve e tom caindo no fim
+    # human voices waver: light vibrato and a falling pitch at the end
     t = np.arange(len(x)) / R
     speed = 1 + 0.025 * np.sin(2 * np.pi * 5 * t) + 0.04 * (0.5 - t / t[-1])
     pos = np.cumsum(speed)
     x = np.interp(pos[pos < len(x) - 1], np.arange(len(x)), x)
     k = 3 * np.sqrt(np.mean(x**2))
-    return k * np.tanh(x / k)  # leve saturação do grito
+    return k * np.tanh(x / k)  # slight saturation of the shout
 
 
 count = 0
@@ -98,4 +98,4 @@ for f in sorted(os.listdir(src)):
                 w.setnchannels(1); w.setsampwidth(2); w.setframerate(R)
                 w.writeframes(np.clip(np.round(y), -32767, 32767).astype(np.int16).tobytes())
             count += 1
-print("gritos", count)
+print("shouts", count)

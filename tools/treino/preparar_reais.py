@@ -1,13 +1,13 @@
-"""Monta treino, validação e teste a partir das SUAS gravações (data/gravacoes).
+"""Builds training, validation and test sets from YOUR recordings (data/gravacoes).
 
-Três partes que nunca se misturam, nem como ruído de fundo:
-  valid_real  escolhe a época do treino
-  teste_real  decide se o modelo treinado é melhor que o original (não olhar antes)
-  treino_real o resto, com ~25 variações cada (velocidade, volume, eco, ruído rosa, conversa, zumbido, "música")
-Validação e teste têm 3 condições: como gravada, ruído rosa (SNR 10 dB) e conversa ao fundo (SNR 5 dB),
-mais minutos de fala corrida com vozes que o treino não ouve (corrida.py), para medir falsos por hora.
+Three parts that never mix, not even as background noise:
+  valid_real  chooses the training epoch
+  teste_real  decides whether the trained model beats the original (do not look at it earlier)
+  treino_real the rest, with ~25 variations each (speed, volume, echo, pink noise, chatter, hum, "music")
+Validation and test have 3 conditions: as recorded, pink noise (SNR 10 dB) and background chatter (SNR 5 dB),
+plus minutes of continuous speech with voices never heard in training (corrida.py), to measure false triggers per hour.
 
-Uso: preparar_reais.py   → data/treino_real, data/valid_real, data/teste_real, data/palavras.json
+Usage: preparar_reais.py   → data/treino_real, data/valid_real, data/teste_real, data/palavras.json
 """
 import json
 import os
@@ -25,7 +25,7 @@ G = os.path.join(DATA, "gravacoes")
 R = 16000
 rng = np.random.default_rng(5)
 
-# por gravação (sem o nome no fim): vale para todos os nomes daquela frase
+# per recording (without the name at the end): applies to every name in that phrase
 VALID = {"oi_2", "oi_5", "oi_11", "nome_2", "nome_6", "longe_1", "longe_5", "mencao_1",
          "parecidas_3", "parecidas_7", "parecidas_11", "conversa_2"}
 TESTE = {"oi_1", "oi_12", "nome_1", "nome_8", "longe_3", "longe_4",
@@ -48,7 +48,7 @@ def kind_word(k, v, palavras):
     first = slug(v["texto"].split(",")[0].split(" ")[0])
     if first in palavras:
         return "pos", first
-    return "extra", first  # chamados como "psiu" e "alô": entram no treino, não na pontuação
+    return "extra", first  # calls such as "psiu" and "alô": used in training, not in the score
 
 
 def norm(x):
@@ -62,7 +62,7 @@ def pink(n):
 
 
 def music(n):
-    """Algo parecido com música vazando do fone: acordes que mudam, um baixo e batidas."""
+    """Something like music leaking from headphones: changing chords, a bass line and beats."""
     t = np.arange(n) / R
     x = np.zeros(n)
     beat = int(R * rng.uniform(0.4, 0.6))
@@ -120,14 +120,14 @@ def parte(k):
 
 
 def limpo(split):
-    """Frases sintéticas de gerar_dados.py: [(registro, áudio)]."""
+    """Synthetic phrases from gerar_dados.py: [(record, audio)]."""
     d = os.path.join(DATA, "limpo", split)
     rows = [json.loads(l) for l in open(os.path.join(d, "itens.jsonl"), encoding="utf-8")]
     return [(r, sf.read(os.path.join(d, r["file"]), dtype="float64")[0]) for r in rows]
 
 
 def reservado(split, db, audio, palavras):
-    """Validação ou teste: só fundo de conversa reservado, e sorteio próprio (não muda se o treino mudar)."""
+    """Validation or test: only reserved background chatter, with its own random draw (does not change if training changes)."""
     global rng
     rng = np.random.default_rng({"valid": 101, "teste": 202}[split])
     out = os.path.join(DATA, f"{split}_real")
@@ -148,7 +148,7 @@ def reservado(split, db, audio, palavras):
                 continue
             x = audio[k]
             conv = v["grupo"] == "conversa"
-            # o ruído muda o resultado de uma amostra pequena: dois sorteios de cada
+            # noise changes the result of a small sample: two draws of each
             versoes = [("limpo", "", x)] + [(c, r, y) for r in ("a", "b") for c, y in (
                 ("rosa10", mix(x, pink(len(x)), 10)), ("conversa5", mix(x, babble_from(fundo, len(x)), 5)))]
             for cname, r, y in versoes:
@@ -161,11 +161,11 @@ def reservado(split, db, audio, palavras):
         for cname, y in (("limpo", x), ("rosa10", mix(x, pink(len(x)), 10))):
             write(out, f"{cname}__conversa__x__{nome}.wav", y / max(1, np.abs(y).max()))
             n += 1
-    print(f"{split}: {n} áudios")
+    print(f"{split}: {n} clips")
 
 
 def texto(v):
-    """Nomes com maiúscula, como o Whisper escreve: o treino não gasta passos mudando só a grafia."""
+    """Capitalized names, as Whisper writes them: training does not waste steps changing only the spelling."""
     t = v["texto"]
     if v["nome"]:
         t = t.replace(v["nome"], v["nome"][:1].upper() + v["nome"][1:])
@@ -184,7 +184,7 @@ def main():
     rng = np.random.default_rng(5)
     sint = [(r, x) for r, x in limpo("treino") if r["voice"] in VOZES_TREINO]
     sint_neg = [(r, x) for r, x in sint if r["kind"] == "neg"]
-    # o fundo do treino só usa gravações do treino
+    # the training background only uses training recordings
     neg_clips = [audio[k] for k, v in db["falas"].items() if parte(k) == "treino" and v["grupo"] in ("parecidas", "conversa")]
     neg_clips += [x for _, x in sint_neg]
 
@@ -205,7 +205,7 @@ def main():
         if jz and jz.get("score", 1) < 0.5 and not cut:
             fora.append((k, v["texto"], jz.get("heard")))
         if text is None:
-            # gravação cortada: só serve como "não é chamado", sem texto exato; vai como conversa
+            # truncated recording: only useful as "not a call", with no exact text; used as chatter
             text = ""
         for j in range(VARIACOES):
             y = x.copy()
@@ -225,7 +225,7 @@ def main():
             if text:
                 mtr.write(json.dumps({"file": f, "text": text}, ensure_ascii=False) + "\n")
             n_tr += 1
-    # só ruído, sem fala: o modelo deve escrever NADA (combate o "chute" do nome no barulho)
+    # noise only, no speech: the model must write NOTHING (prevents guessing the name out of noise)
     for j in range(RUIDO_SO):
         n = int(R * rng.uniform(1.5, 4))
         nk = rng.choice(["rosa", "conversa", "musica", "zumbido"])
@@ -235,7 +235,7 @@ def main():
         write(tr, f, y)
         mtr.write(json.dumps({"file": f, "text": ""}, ensure_ascii=False) + "\n")
         n_tr += 1
-    # outras vozes (sintéticas), com ruído: frases comuns, e outros nomes, para o modelo não chutar sempre os seus
+    # other (synthetic) voices, with noise: ordinary phrases and other names, so that the model does not always guess yours
     nomes = [(r, x) for r, x in sint if r["kind"] == "pos" and r["voice"] == "daniel" and r["word"] not in (*palavras, "felipe", "gabi")]
     for r, x in sint_neg + [nomes[i] for i in rng.permutation(len(nomes))[:200]]:
         nz = [pink, music, hum, lambda n: babble_from(neg_clips, n)][rng.integers(4)]
@@ -246,10 +246,10 @@ def main():
         mtr.write(json.dumps({"file": f, "text": r["text"]}, ensure_ascii=False) + "\n")
         n_tr += 1
     mtr.close()
-    print("palavras:", palavras)
-    print(f"treino: {n_tr} áudios")
+    print("words:", palavras)
+    print(f"training: {n_tr} clips")
     if fora:
-        print("o juiz ouviu outra coisa nestas (confira):")
+        print("the judge heard something else in these (check them):")
         for f in fora:
             print("  ", f)
 

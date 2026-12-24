@@ -1,5 +1,5 @@
-# Sintetiza uma lista de falas com uma voz pt-BR do Windows. Uso: falar_windows.ps1 <lista.tsv> <voz>
-# Cada linha da lista: texto<TAB>arquivo.wav<TAB>velocidade
+# Synthesizes a list of phrases with a Windows pt-BR voice. Usage: falar_windows.ps1 <list.tsv> <voice>
+# Each line of the list: text<TAB>file.wav<TAB>rate
 param([string]$Lista, [string]$Voz)
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 [void][Windows.Media.SpeechSynthesis.SpeechSynthesizer, Windows.Media.SpeechSynthesis, ContentType = WindowsRuntime]

@@ -1,6 +1,6 @@
-"""Gera app/src/test/resources/paridade.tsv, que o LikenessTest.kt confere contra o Kotlin.
+"""Generates app/src/test/resources/paridade.tsv, which LikenessTest.kt checks against the Kotlin code.
 
-Rode depois de mudar as regras de texto em hushly.py: paridade.py
+Run it after changing the text rules in hushly.py: paridade.py
 """
 import os
 

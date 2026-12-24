@@ -1,288 +1,288 @@
 {
-  "nota": "Frases para gravar UMA vez. {nome} vira cada palavra-chave que você digitar no topo da página. 'como' diz o jeito de falar; 'onde' diz a distância.",
+  "nota": "Phrases to record ONCE, in Portuguese. {nome} becomes each keyword typed at the top of the page. 'como' says how to speak; 'onde' says the distance.",
   "grupos": [
     {
       "id": "oi",
-      "titulo": "Chamados curtos",
-      "porque": "O \"oi\" curto era o que mais falhava. Várias entonações ensinam o modelo que é a mesma palavra.",
+      "titulo": "Short calls",
+      "porque": "The short \"oi\" was the one that failed most. Several intonations teach the model that it is the same word.",
       "itens": [
         {
           "texto": "Oi!",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Oi!",
-          "como": "alto, chamando alguém",
-          "onde": "perto"
+          "como": "loud, calling someone",
+          "onde": "close"
         },
         {
           "texto": "Oi?",
-          "como": "perguntando",
-          "onde": "perto"
+          "como": "asking",
+          "onde": "close"
         },
         {
           "texto": "Oiii!",
-          "como": "esticado",
-          "onde": "perto"
+          "como": "stretched",
+          "onde": "close"
         },
         {
           "texto": "Oi, oi!",
-          "como": "rápido",
-          "onde": "perto"
+          "como": "fast",
+          "onde": "close"
         },
         {
           "texto": "Oi",
-          "como": "baixinho, quase cochichando",
-          "onde": "perto"
+          "como": "softly, almost whispering",
+          "onde": "close"
         },
         {
           "texto": "Ei!",
-          "como": "alto",
-          "onde": "perto"
+          "como": "loud",
+          "onde": "close"
         },
         {
           "texto": "Ei, você!",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Psiu!",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Ô!",
-          "como": "alto, chamando",
-          "onde": "perto"
+          "como": "loud, calling",
+          "onde": "close"
         },
         {
           "texto": "Alô?",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Oi, tudo bem?",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Oi, vem cá um minuto.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         }
       ]
     },
     {
       "id": "nome",
-      "titulo": "Seu nome (ou apelido) chamando",
-      "porque": "É o chamado de verdade: o nome sozinho e dentro de frases, com entonações diferentes.",
+      "titulo": "Calling your name (or nickname)",
+      "porque": "This is the real call: the name alone and inside phrases, with different intonations.",
       "porNome": true,
       "itens": [
         {
           "texto": "{nome}!",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "{nome}!",
-          "como": "alto, chamando de longe",
-          "onde": "perto"
+          "como": "loud, calling from afar",
+          "onde": "close"
         },
         {
           "texto": "{nome}?",
-          "como": "perguntando",
-          "onde": "perto"
+          "como": "asking",
+          "onde": "close"
         },
         {
           "texto": "Ô {nome}!",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Ei {nome}, vem cá.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Oi {nome}, tudo bem?",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "{nome}, tá me ouvindo?",
-          "como": "um pouco impaciente",
-          "onde": "perto"
+          "como": "a little impatient",
+          "onde": "close"
         },
         {
           "texto": "{nome}, o almoço tá pronto!",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Ô {nome}, olha isso aqui.",
-          "como": "rápido",
-          "onde": "perto"
+          "como": "fast",
+          "onde": "close"
         }
       ]
     },
     {
       "id": "longe",
-      "titulo": "De longe (o mais valioso)",
-      "porque": "Áudio real de longe ninguém consegue simular direito. Deixe o celular/PC parado e vá para a distância indicada. O ruído de TV/música eu adiciono depois no computador, não precisa ligar nada.",
+      "titulo": "From afar (the most valuable)",
+      "porque": "Nobody can properly simulate real audio from afar. Leave the phone/PC still and go to the distance shown. TV and music noise is added later on the computer, so there is no need to turn anything on.",
       "porNome": true,
       "itens": [
         {
           "texto": "Oi!",
-          "como": "voz normal",
-          "onde": "~3 m do microfone"
+          "como": "normal voice",
+          "onde": "~3 m from the microphone"
         },
         {
           "texto": "Oi!",
-          "como": "alto, chamando",
-          "onde": "~3 m do microfone"
+          "como": "loud, calling",
+          "onde": "~3 m from the microphone"
         },
         {
           "texto": "{nome}!",
-          "como": "voz normal",
-          "onde": "~3 m do microfone"
+          "como": "normal voice",
+          "onde": "~3 m from the microphone"
         },
         {
           "texto": "Ô {nome}, vem cá!",
-          "como": "alto, chamando",
-          "onde": "~3 m do microfone"
+          "como": "loud, calling",
+          "onde": "~3 m from the microphone"
         },
         {
           "texto": "Oi!",
-          "como": "alto, chamando",
-          "onde": "outro cômodo, porta aberta"
+          "como": "loud, calling",
+          "onde": "another room, door open"
         },
         {
           "texto": "{nome}!",
-          "como": "alto, chamando",
-          "onde": "outro cômodo, porta aberta"
+          "como": "loud, calling",
+          "onde": "another room, door open"
         },
         {
           "texto": "Ei {nome}!",
-          "como": "gritando",
-          "onde": "outro cômodo, porta aberta"
+          "como": "shouting",
+          "onde": "another room, door open"
         }
       ]
     },
     {
       "id": "parecidas",
-      "titulo": "Parecidas, mas NÃO são chamado",
-      "porque": "Palavras que soam como \"oi\" ou nomes. Ensinam o modelo a não pausar sua música à toa.",
+      "titulo": "Similar, but NOT a call",
+      "porque": "Words that sound like \"oi\" or names. They teach the model not to pause your music for nothing.",
       "itens": [
         {
           "texto": "Foi ontem que ele chegou.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Eu comprei oito laranjas.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Por favor, fecha a porta.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Boa noite pra vocês.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "O dia foi longo hoje.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Ela abriu a janela do quarto.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "O papel caiu no chão.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Feliz aniversário, tudo de bom.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Coitado, ele se machucou.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Hoje eu vou dormir cedo.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Ô loco, que calor.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Eu acho que sim.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         }
       ]
     },
     {
       "id": "conversa",
-      "titulo": "Conversa normal",
-      "porque": "Fala corrida, sem chamar ninguém. Serve para medir disparos falsos por hora. Leia com calma, como se estivesse conversando.",
+      "titulo": "Normal conversation",
+      "porque": "Continuous speech, calling nobody. Used to measure false triggers per hour. Read calmly, as if you were talking to someone.",
       "itens": [
         {
           "texto": "Hoje o trânsito tava horrível. Saí de casa cedo, mas mesmo assim cheguei atrasado. Na volta passei no mercado, comprei pão, leite e umas frutas, e ainda esqueci o café.",
-          "como": "conversando, natural",
-          "onde": "perto"
+          "como": "chatting, natural",
+          "onde": "close"
         },
         {
           "texto": "Você viu o jogo ontem? O primeiro tempo foi fraco, mas no segundo o time melhorou bastante. Acho que se tivesse começado assim, tinha ganhado fácil.",
-          "como": "conversando, natural",
-          "onde": "perto"
+          "como": "chatting, natural",
+          "onde": "close"
         },
         {
           "texto": "Amanhã tenho reunião às nove. Depois preciso resolver umas coisas no banco e, se der tempo, passo na casa da minha mãe pra almoçar.",
-          "como": "conversando, natural",
-          "onde": "perto"
+          "como": "chatting, natural",
+          "onde": "close"
         },
         {
           "texto": "Esse fim de semana a gente pode ver um filme, pedir uma pizza e ficar em casa mesmo. Tá muito frio pra sair.",
-          "como": "conversando, natural",
-          "onde": "~3 m do microfone"
+          "como": "chatting, natural",
+          "onde": "~3 m from the microphone"
         },
         {
           "texto": "O vizinho tá fazendo obra de novo. Desde cedo é barulho de furadeira, não dá nem pra pensar direito.",
-          "como": "conversando, natural",
-          "onde": "perto"
+          "como": "chatting, natural",
+          "onde": "close"
         }
       ]
     },
     {
       "id": "mencao",
-      "titulo": "Falando de você (sem chamar)",
-      "porque": "Medimos à parte: o app também abaixa a música aqui, como você decidiu.",
+      "titulo": "Talking about you (not calling)",
+      "porque": "Measured separately: the app also lowers the music here, by design.",
       "porNome": true,
       "itens": [
         {
           "texto": "O {nome} disse que vem mais tarde.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         },
         {
           "texto": "Fala pro {nome} que o almoço tá pronto.",
           "como": "normal",
-          "onde": "perto"
+          "onde": "close"
         }
       ]
     }

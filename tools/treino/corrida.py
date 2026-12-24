@@ -1,9 +1,9 @@
-"""Fala corrida SEM as palavras-chave, para medir disparos falsos por hora.
+"""Continuous speech WITHOUT the keywords, to measure false triggers per hour.
 
-Duas vozes que nunca entram no treino (Maria, do Windows, e Jeff, do Piper) leem conversas do dia a dia, cheias de
-palavras parecidas com os chamados ("foi", "dois", "abriu", "depois", "crise"). Textos da validação e do teste são diferentes.
+Two voices that never enter training (Maria, from Windows, and Jeff, from Piper) read everyday conversations full of
+words that resemble the calls ("foi", "dois", "abriu", "depois", "crise"). Validation and test use different texts.
 
-Uso (com .venv-tts): corrida.py   → data/limpo/corrida/<valid|teste>-<voz>-<n>.wav
+Usage (with .venv-tts): corrida.py   → data/limpo/corrida/<valid|teste>-<voice>-<n>.wav
 """
 import os
 

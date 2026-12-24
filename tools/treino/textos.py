@@ -1,6 +1,6 @@
-"""Textos de treino e validação. Nomes e vozes da validação NUNCA aparecem no treino."""
+"""Training and validation texts. Validation names and voices NEVER appear in training."""
 
-# nomes que o usuário pode cadastrar; os da validação testam se o modelo generaliza para nomes novos
+# names a user may register; the validation ones test whether the model generalizes to new names
 NOMES_TREINO = [
     "Felipe", "Gabriel", "Rafael", "Lucas", "Mateus", "Pedro", "João", "Thiago", "Bruno", "Diego",
     "Rodrigo", "Vinícius", "Leonardo", "Gustavo", "Henrique", "Caio", "Igor", "Murilo", "Otávio", "Renan",
@@ -12,7 +12,7 @@ NOMES_VALID = [
     "André", "Marcos", "Paulo", "Samuel", "Daniela", "Juliana", "Patrícia", "Sofia", "Cauê", "Lara",
     "Fábio", "Eduarda",
 ]
-# chamados curtos: avaliados à parte, porque o "oi" era o que mais falhava
+# short calls: evaluated separately, because "oi" was the one that failed most
 CURTAS = ["oi", "ei", "ô", "psiu", "alô"]
 
 POS_TREINO = [
@@ -24,7 +24,7 @@ POS_VALID = ["{w}!", "Ô {w}!", "{w}, chega aqui um minuto.", "Ei {w}, o almoço
 CURTAS_TREINO = ["Oi!", "Oi, tudo bem?", "Oi, vem cá.", "Ei!", "Ei, você!", "Psiu!", "Alô!", "Ô!", "Oi oi!", "Ei, olha aqui."]
 CURTAS_VALID = ["Oi!", "Oi, me escuta.", "Ei!", "Psiu, aqui!", "Alô?"]
 
-# conversa comum; inclui palavras que soam parecido com nomes e chamados ("foi", "abriu", "Gabriela", "papel")
+# ordinary conversation; includes words that sound like names and calls ("foi", "abriu", "Gabriela", "papel")
 NEG_TREINO = [
     "Foi ontem que ele chegou.", "Ela abriu a porta devagar.", "O papel caiu no chão.", "Feliz Natal para todos.",
     "Por favor, fecha a janela.", "Hoje vai fazer calor.", "Eu comprei oito laranjas.", "O ônibus atrasou de novo.",

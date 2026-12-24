@@ -1,73 +1,77 @@
-# Medição e treino do Hushly
+# Measuring and training Hushly
 
-Ferramentas para medir o app no PC e, se valer a pena, ajustar o Whisper base à voz de quem usa.
+Tools to measure the app on a PC and, if it pays off, to fine-tune Whisper base to the user's voice.
 
-> **Privacidade:** `data/`, `cache/` e `out/` ficam fora do git. Nunca publique `data/gravacoes`.
-> Um modelo treinado com essas gravações iria dentro do APK: peça autorização à pessoa antes de distribuir.
+> **Privacy:** `data/`, `cache/` and `out/` stay out of git. Never publish `data/gravacoes`.
+> A model trained on those recordings would ship inside the APK: ask the person for permission before distributing it.
 
-## Processo
+Speech is in Brazilian Portuguese, and so are the texts being read. Some file, folder and option names are also in
+Portuguese: `treino` = training, `teste` = test, `limpo` = clean, `gravacoes` = recordings, `corrida` = continuous speech,
+`curta` = short word, `falsos` = false triggers.
 
-Rodar nesta pasta, com `.venv/Scripts/python -W ignore` (exceto onde indicado).
+## Process
 
-| Passo | Comando |
+Run in this folder with `.venv/Scripts/python -W ignore`, unless noted.
+
+| Step | Command |
 |---|---|
-| Gravar no navegador | `gravador/servidor.py` |
-| Fala corrida para medir falsos (com `.venv-tts`) | `corrida.py` |
-| Montar treino, validação e teste | `preparar_reais.py` |
-| Treinar (salva a cada meia época) | `finetune.py --epochs 2 --lr 1e-5 --treino treino_real --valid valid_real` |
-| Exportar | `exportar.py out/epochN.pt out/ft` |
-| Comparar os motores | `bench.py data/teste_real --encoder X --decoder Y --workers 4` |
-| Extrair o vocabulário do Vosk | `vocabulario.py` |
-| Anotar as suspeitas do Vosk (uns 15 min) | `suspeitas.py dev` e `suspeitas.py teste` |
-| Comparar regras de confirmação na hora | `avaliar.py dev` |
-| Testar regras do Vosk | `regras.py data/valid_real '{"hold":2}' '{"hold":5}'` |
-| Atualizar os casos que o Kotlin confere | `paridade.py` |
+| Record in the browser | `gravador/servidor.py` |
+| Continuous speech to measure false triggers (with `.venv-tts`) | `corrida.py` |
+| Build the training, validation and test sets | `preparar_reais.py` |
+| Train (saves every half epoch) | `finetune.py --epochs 2 --lr 1e-5 --treino treino_real --valid valid_real` |
+| Export | `exportar.py out/epochN.pt out/ft` |
+| Compare the engines | `bench.py data/teste_real --encoder X --decoder Y --workers 4` |
+| Extract the Vosk vocabulary | `vocabulario.py` |
+| Log the Vosk suspicions (about 15 min) | `suspeitas.py dev` and `suspeitas.py teste` |
+| Compare confirmation rules instantly | `avaliar.py dev` |
+| Test Vosk rules | `regras.py data/valid_real '{"hold":2}' '{"hold":5}'` |
+| Update the cases checked by the Kotlin tests | `paridade.py` |
 
-Defina `OPENBLAS_NUM_THREADS=1`. Mais de 4 processos estouram 16 GB de RAM.
-Ao mudar os dados, apague `data/enc_treino_real.npy` e o `.ok`, senão o treino usa o cache antigo.
+Set `OPENBLAS_NUM_THREADS=1`. More than 4 processes run out of 16 GB of RAM.
+After changing the data, delete `data/enc_treino_real.npy` and its `.ok`, otherwise training uses the old cache.
 
-## Separação dos dados
+## Data split
 
-- `valid_real` escolhe a época e as regras.
-- `teste_real` só decide, no fim, se o modelo treinado é melhor. As duas partes são reservadas também como ruído de fundo.
-- A fala corrida usa duas vozes sintéticas (Maria e Jeff) que não entram no treino.
+- `valid_real` chooses the epoch and the rules.
+- `teste_real` only decides, at the end, whether the trained model is better. Both parts are also held out as background noise.
+- Continuous speech uses two synthetic voices (Maria and Jeff) that never enter training.
 
-Limites: os chamados são todos de uma pessoa, e a maior parte dos negativos é de voz sintética.
-Os números servem para comparar versões, não para prever o acerto no celular.
+Limits: all calls come from one person, and most negatives use synthetic voices.
+The numbers are for comparing versions, not for predicting accuracy on a phone.
 
-## Resultados (22/12/2026)
+## Results (2026-12-22)
 
-**Palavras curtas com igualdade exata** (só Vosk, em `valid_real`, 6,9 min de negativos):
+**Exact match for short words** (Vosk only, on `valid_real`, 6.9 min of negatives):
 
-| Regra | "oi" | Nomes | Falsos |
+| Rule | "oi" | Names | False |
 |---|:---:|:---:|:---:|
-| Semelhança também para palavras curtas | 15/25 | 20/40 | 3 (26/h) |
-| Igualdade exata até 3 letras (adotada) | 15/25 | 20/40 | 1 (9/h) |
+| Similarity for short words too | 15/25 | 20/40 | 3 (26/h) |
+| Exact match up to 3 letters (adopted) | 15/25 | 20/40 | 1 (9/h) |
 
-Com tão poucos eventos, a taxa por hora é só uma indicação.
+With so few events, the hourly rate is only an indication.
 
-## Resultados (24/12/2026)
+## Results (2026-12-24)
 
-**Confirmação do Vosk**, em 1844 áudios de ajuste (85 min de negativos) e 123 de teste (15 min):
+**Vosk confirmation**, on 1844 tuning clips (85 min of negatives) and 123 test clips (15 min):
 
-| Regra | Nomes (ajuste) | Curtas (ajuste) | Falsos (ajuste) | Acertos (teste) | Falsos (teste) |
+| Rule | Names (tuning) | Short (tuning) | False (tuning) | Hits (test) | False (test) |
 |---|:---:|:---:|:---:|:---:|:---:|
-| 1.1: semelhança 0,6 | 184/262 | 28/36 | 78 (55/h) | 44/50 | 17 (68/h) |
-| 0,72, curta só na primeira hipótese, Whisper desempata (adotada) | 185/262 | 28/36 | 15 (11/h) | 45/50 | 0 |
+| 1.1: similarity 0.6 | 184/262 | 28/36 | 78 (55/h) | 44/50 | 17 (68/h) |
+| 0.72, short words only in the first hypothesis, Whisper breaks ties (adopted) | 185/262 | 28/36 | 15 (11/h) | 45/50 | 0 |
 
-A regra das palavras curtas foi escolhida depois de ver um falso do teste ("coitado" → "oi"), então o zero é otimista.
-Boa parte dos negativos foi feita para confundir; no dia a dia a taxa deve ser outra.
+The short-word rule was chosen after seeing one false trigger in the test set ("coitado" → "oi"), so the zero is optimistic.
+Many of the negatives were built to confuse the app; everyday rates should differ.
 
-**Menos silêncio no fim do áudio do Whisper** (200 quadros em vez de 1000): 25/60 acertos contra 26/60, com 33% menos processamento.
+**Less silence at the end of Whisper's audio** (200 frames instead of 1000): 25/60 hits against 26/60, with 33% less processing.
 
-**Modelo:** o app usa o Whisper base original. A primeira rodada de treino inventava nomes em frases com ruído,
-e a segunda, com a separação corrigida, foi interrompida antes da época 1. Não há modelo treinado aprovado.
+**Model:** the app uses the original Whisper base. The first training round made up names in noisy phrases,
+and the second, with the split fixed, was stopped before epoch 1. No trained model has been approved.
 
-**Sensibilidade do gatilho** (`HOLD`, blocos seguidos para virar suspeita), com a mesma regra de confirmação:
+**Trigger sensitivity** (`HOLD`, consecutive blocks needed to become a suspicion), with the same confirmation rule:
 
-| `HOLD` | Nomes (ajuste) | Curtas (ajuste) | Falsos (ajuste) | Acertos (teste) | Falsos (teste) | Conferências por minuto (ajuste) |
+| `HOLD` | Names (tuning) | Short (tuning) | False (tuning) | Hits (test) | False (test) | Checks per minute (tuning) |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
-| 3 (mantido) | 185/262 | 28/36 | 15 | 45/50 | 0 | 6,6 |
-| 2 | 187/262 | 29/36 | 13 | 45/50 | 0 | 10,1 |
+| 3 (kept) | 185/262 | 28/36 | 15 | 45/50 | 0 | 6.6 |
+| 2 | 187/262 | 29/36 | 13 | 45/50 | 0 | 10.1 |
 
-A diferença cabe no acaso e custa 50% mais conferências, cada uma de 0,9 a 2,8 s num emulador de 2 núcleos.
+The difference is within chance and costs 50% more checks, each taking 0.9 to 2.8 s on a 2-core emulator.
