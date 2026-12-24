@@ -44,16 +44,22 @@ Hushly runs two speech engines on the same audio stream, each doing what it does
 | | Keyword spotter — Vosk | Transcriber — Whisper base |
 |---|---|---|
 | **Strength** | Distant and quiet voices | Accuracy on normal speech |
-| **Pipeline** | Automatic gain → constrained-grammar spotter → full-vocabulary confirmation over the last 2.4 s | Silero VAD segments speech → Whisper transcribes each segment → fuzzy match against keywords |
+| **Pipeline** | Automatic gain → constrained-grammar spotter → full-vocabulary confirmation over the last 2.4 s → Whisper settles the doubtful ones | Silero VAD segments speech → Whisper transcribes each segment → fuzzy match against keywords |
 | **Source** | [`Spotter.kt`](app/src/main/java/app/hushly/Spotter.kt) | [`Whisper.kt`](app/src/main/java/app/hushly/Whisper.kt) |
 
-Either engine can trigger a call. Keyword matching ignores accents, punctuation and drawn-out letters, and tolerates small recognition errors through normalized Levenshtein similarity. Words are also compared by how they sound in Brazilian Portuguese ([`Phonetic.kt`](app/src/main/java/app/hushly/Phonetic.kt)), so "Felipe" and "Phelipe" match. Keywords of up to three letters, such as "oi", must match exactly, otherwise "foi" would trigger them.
+Either engine can trigger a call. Keyword matching ignores accents, punctuation and drawn-out letters, and tolerates small recognition errors through normalized Levenshtein similarity. Words are also compared by how they sound in Brazilian Portuguese ([`Phonetic.kt`](app/src/main/java/app/hushly/Phonetic.kt)), so "Felipe" and "Phelipe" match. The shorter the word, the stricter the match: up to three letters it must be the same word ("foi" is not "oi"), and up to five letters a different real Portuguese word never counts ("pedra" is not "Pedro").
+
+Vosk can only hear words in its vocabulary, so [`Lexicon.kt`](app/src/main/java/app/hushly/Lexicon.kt) looks up the spellings it knows: "joao" becomes "joão". For names it does not know, such as "Kauã", only Whisper listens.
+
+### On slower phones
+
+The app times Whisper when it starts. If the phone is slow, or battery saver is on, Whisper stops transcribing everything and only checks what Vosk was unsure about. Phones with less than 3 GB of memory use Vosk alone. In silence, the Vosk recognizer is paused.
 
 Rules and models can be measured on a PC with the harness in [`tools/treino`](tools/treino/README.md).
 
 ### Benchmark
 
-Measured with an instrumented test ([`Bench.kt`](app/src/androidTest/java/app/hushly/Bench.kt)) on 360 Brazilian Portuguese clips, synthesized and degraded to simulate distance and raised voices.
+Version 1.1, measured with an instrumented test ([`Bench.kt`](app/src/androidTest/java/app/hushly/Bench.kt)) on 360 Brazilian Portuguese clips, synthesized and degraded to simulate distance and raised voices.
 
 | Condition | Vosk spotter | Whisper base |
 |---|:---:|:---:|
